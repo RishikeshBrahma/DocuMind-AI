@@ -1,0 +1,7 @@
+{
+  "version": "1.0",
+  "description": "Ground truth data for evaluating DocuMind-AI extraction and retrieval accuracy.",
+  "documents": [],
+  "qa_pairs": [],
+  "extraction_ground_truth": []
+}

@@ -1,0 +1,40 @@
+# Core
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+python-multipart>=0.0.6
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+# Database
+sqlalchemy>=2.0.23
+aiosqlite>=0.19.0
+
+# PDF Processing
+PyMuPDF>=1.23.0
+pdfplumber>=0.10.0
+pytesseract>=0.3.10
+Pillow>=10.0.0
+
+# AI / LLM
+groq>=0.4.0
+langchain>=0.1.0
+langgraph>=0.0.20
+
+# RAG
+sentence-transformers>=2.2.0
+faiss-cpu>=1.7.4
+
+# Export
+openpyxl>=3.1.2
+
+# UI
+streamlit>=1.29.0
+
+# Testing
+pytest>=7.4.0
+pytest-asyncio>=0.23.0
+httpx>=0.25.0
+
+# Utilities
+python-dotenv>=1.0.0
+loguru>=0.7.0
