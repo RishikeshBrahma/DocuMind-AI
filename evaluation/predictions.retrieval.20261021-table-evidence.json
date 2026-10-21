@@ -1,0 +1,244 @@
+{
+  "citations": {},
+  "component_status": {
+    "citations": {
+      "available": false,
+      "reason": "This retrieval-only run did not execute this component."
+    },
+    "conflicts": {
+      "available": false,
+      "reason": "This retrieval-only run did not execute this component."
+    },
+    "extractions": {
+      "available": false,
+      "reason": "This retrieval-only run did not execute this component."
+    },
+    "provenance": {
+      "available": false,
+      "reason": "This retrieval-only run did not execute this component."
+    },
+    "retrieval": {
+      "available": true,
+      "method": "DocuMind Retriever over persisted FAISS index"
+    }
+  },
+  "conflicts": {},
+  "extractions": {},
+  "provenance": {},
+  "qa_evidence": {
+    "cedar-a-score-change": [
+      {
+        "chunk_id": "4fa30c8a32236fc7c47aef94383356f36d34ba9bdee0285d2cb362d968a1b321",
+        "document_key": "synthetic_cedar_a.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cedar Trial A · Results\nReported score change: +3 points\nLimitations: not reported\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.6558400392532349,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "5d66ea78d7164c20b5003c4480568da00f19e1fd5b10c995360604d82d259b60",
+        "document_key": "synthetic_cedar_a.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cedar Trial A\nEntity: Cedar Trial\nStudy ID: SYN-CEDAR-A\nField\nValue\nEnrollment\n\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.5125686526298523,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "9765dd28388a7ea1aa709c686838e9afc92cd991287240985126ad6b9f7d3060",
+        "document_key": "synthetic_cedar_a.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Enrollment | 40 |",
+        "page_number": 1,
+        "score": 0.2025545835494995,
+        "source_type": "table"
+      }
+    ],
+    "cedar-enrollment-disagreement": [
+      {
+        "chunk_id": "adaf9eac25a6d126df049da0e76d4e96fc3a2851e9986c3fb0e301ce2b8d1f43",
+        "document_key": "synthetic_cedar_b.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Enrollment | 44 |",
+        "page_number": 1,
+        "source_type": "table"
+      },
+      {
+        "chunk_id": "af30a62e387055d0a8e0443f917e6fe9314126d1b5637a9da8dd8801f60e2d09",
+        "document_key": "synthetic_cedar_b.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cedar Trial B\nEntity: Cedar Trial\nStudy ID: SYN-CEDAR-B\nField\nValue\nEnrollment\n\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.545272707939148,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "9765dd28388a7ea1aa709c686838e9afc92cd991287240985126ad6b9f7d3060",
+        "document_key": "synthetic_cedar_a.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Enrollment | 40 |",
+        "page_number": 1,
+        "source_type": "table"
+      },
+      {
+        "chunk_id": "5d66ea78d7164c20b5003c4480568da00f19e1fd5b10c995360604d82d259b60",
+        "document_key": "synthetic_cedar_a.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cedar Trial A\nEntity: Cedar Trial\nStudy ID: SYN-CEDAR-A\nField\nValue\nEnrollment\n\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.5158401131629944,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "4fa30c8a32236fc7c47aef94383356f36d34ba9bdee0285d2cb362d968a1b321",
+        "document_key": "synthetic_cedar_a.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cedar Trial A · Results\nReported score change: +3 points\nLimitations: not reported\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.47115930914878845,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "7cb7c372efa61f94f4fde0e060ec5e344538a5a92dceaed958ca82d49c110623",
+        "document_key": "synthetic_cedar_b.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cedar Trial B · Results\nReported score change: +4 points\nLimitations: not reported\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.46406203508377075,
+        "source_type": "text"
+      }
+    ],
+    "unsupported-biomarker-question": [
+      {
+        "chunk_id": "5d66ea78d7164c20b5003c4480568da00f19e1fd5b10c995360604d82d259b60",
+        "document_key": "synthetic_cedar_a.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cedar Trial A\nEntity: Cedar Trial\nStudy ID: SYN-CEDAR-A\nField\nValue\nEnrollment\n\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.5105452537536621,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "4fa30c8a32236fc7c47aef94383356f36d34ba9bdee0285d2cb362d968a1b321",
+        "document_key": "synthetic_cedar_a.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cedar Trial A · Results\nReported score change: +3 points\nLimitations: not reported\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.4972064793109894,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "9765dd28388a7ea1aa709c686838e9afc92cd991287240985126ad6b9f7d3060",
+        "document_key": "synthetic_cedar_a.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Enrollment | 40 |",
+        "page_number": 1,
+        "score": 0.0860920175909996,
+        "source_type": "table"
+      }
+    ]
+  },
+  "retrieval": {
+    "cedar-a-score-change": [
+      {
+        "chunk_id": "4fa30c8a32236fc7c47aef94383356f36d34ba9bdee0285d2cb362d968a1b321",
+        "document_key": "synthetic_cedar_a.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cedar Trial A · Results\nReported score change: +3 points\nLimitations: not reported\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 1,
+        "score": 0.6558400392532349,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "5d66ea78d7164c20b5003c4480568da00f19e1fd5b10c995360604d82d259b60",
+        "document_key": "synthetic_cedar_a.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cedar Trial A\nEntity: Cedar Trial\nStudy ID: SYN-CEDAR-A\nField\nValue\nEnrollment\n\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 2,
+        "score": 0.5125686526298523,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "9765dd28388a7ea1aa709c686838e9afc92cd991287240985126ad6b9f7d3060",
+        "document_key": "synthetic_cedar_a.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Enrollment | 40 |",
+        "page_number": 1,
+        "rank": 3,
+        "score": 0.2025545835494995,
+        "source_type": "table"
+      }
+    ],
+    "cedar-enrollment-disagreement": [
+      {
+        "chunk_id": "af30a62e387055d0a8e0443f917e6fe9314126d1b5637a9da8dd8801f60e2d09",
+        "document_key": "synthetic_cedar_b.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cedar Trial B\nEntity: Cedar Trial\nStudy ID: SYN-CEDAR-B\nField\nValue\nEnrollment\n\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.545272707939148,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "5d66ea78d7164c20b5003c4480568da00f19e1fd5b10c995360604d82d259b60",
+        "document_key": "synthetic_cedar_a.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cedar Trial A\nEntity: Cedar Trial\nStudy ID: SYN-CEDAR-A\nField\nValue\nEnrollment\n\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 2,
+        "score": 0.5158401131629944,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "4fa30c8a32236fc7c47aef94383356f36d34ba9bdee0285d2cb362d968a1b321",
+        "document_key": "synthetic_cedar_a.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cedar Trial A · Results\nReported score change: +3 points\nLimitations: not reported\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.47115930914878845,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "7cb7c372efa61f94f4fde0e060ec5e344538a5a92dceaed958ca82d49c110623",
+        "document_key": "synthetic_cedar_b.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cedar Trial B · Results\nReported score change: +4 points\nLimitations: not reported\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 4,
+        "score": 0.46406203508377075,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "adaf9eac25a6d126df049da0e76d4e96fc3a2851e9986c3fb0e301ce2b8d1f43",
+        "document_key": "synthetic_cedar_b.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Enrollment | 44 |",
+        "page_number": 1,
+        "rank": 5,
+        "score": 0.2589816451072693,
+        "source_type": "table"
+      }
+    ],
+    "unsupported-biomarker-question": [
+      {
+        "chunk_id": "5d66ea78d7164c20b5003c4480568da00f19e1fd5b10c995360604d82d259b60",
+        "document_key": "synthetic_cedar_a.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cedar Trial A\nEntity: Cedar Trial\nStudy ID: SYN-CEDAR-A\nField\nValue\nEnrollment\n\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.5105452537536621,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "4fa30c8a32236fc7c47aef94383356f36d34ba9bdee0285d2cb362d968a1b321",
+        "document_key": "synthetic_cedar_a.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cedar Trial A · Results\nReported score change: +3 points\nLimitations: not reported\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.4972064793109894,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "9765dd28388a7ea1aa709c686838e9afc92cd991287240985126ad6b9f7d3060",
+        "document_key": "synthetic_cedar_a.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Enrollment | 40 |",
+        "page_number": 1,
+        "rank": 3,
+        "score": 0.0860920175909996,
+        "source_type": "table"
+      }
+    ]
+  },
+  "retrieval_evidence_schema": 1,
+  "run_metadata": {
+    "generator": "evaluation.generate_retrieval_predictions",
+    "kind": "synthetic_retrieval_only",
+    "scope": "Actual application PDF processor, indexer, persisted FAISS metadata, and Retriever; no Groq generation.",
+    "top_k": 5
+  }
+}

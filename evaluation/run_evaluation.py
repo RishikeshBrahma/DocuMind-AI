@@ -100,7 +100,7 @@ def _validate_reference(item: dict, documents: dict, context: str) -> None:
 def validate_predictions(predictions: dict) -> None:
     if not isinstance(predictions, dict):
         raise ValueError("Predictions must be a JSON object.")
-    for name in ("extractions", "provenance", "retrieval", "answers", "citations", "conflicts"):
+    for name in ("extractions", "provenance", "retrieval", "qa_evidence", "answers", "citations", "conflicts"):
         if name in predictions and not isinstance(predictions[name], dict):
             raise ValueError(f"Predictions '{name}' must be an object.")
     for name in ("extractions", "provenance"):
@@ -113,7 +113,7 @@ def validate_predictions(predictions: dict) -> None:
                 for value in fields.values()
             ):
                 raise ValueError(f"Prediction provenance/{key} has a malformed page reference.")
-    for name in ("retrieval", "citations"):
+    for name in ("retrieval", "qa_evidence", "citations"):
         for key, rows in predictions.get(name, {}).items():
             if not isinstance(rows, list):
                 # Preserve per-query output so its malformed shape is counted
@@ -126,12 +126,20 @@ def validate_predictions(predictions: dict) -> None:
                               and row.get("page_number") >= 1)
                 valid_rank = (not isinstance(row, dict) or "rank" not in row
                               or (type(row.get("rank")) is int and row["rank"] >= 1))
+                valid_evidence = (not isinstance(row, dict)
+                                  or ("evidence_text" not in row
+                                      or isinstance(row.get("evidence_text"), str)))
+                valid_source_type = (not isinstance(row, dict)
+                                     or ("source_type" not in row
+                                         or isinstance(row.get("source_type"), str)))
                 # A malformed retrieval row is excluded from recall and counted
                 # separately. Citation rows remain strict because citations are
                 # asserted application outputs rather than ranked search results.
-                if name in {"retrieval", "citations"} and not (valid_page and valid_rank):
+                if name in {"retrieval", "qa_evidence", "citations"} and not (
+                    valid_page and valid_rank and valid_evidence and valid_source_type
+                ):
                     continue
-                if not valid_page or not valid_rank:
+                if not valid_page or not valid_rank or not valid_evidence or not valid_source_type:
                     raise ValueError(f"Prediction {name}/{key} has a malformed document/page reference.")
     for key, value in predictions.get("conflicts", {}).items():
         if type(value) is not bool:
@@ -154,6 +162,44 @@ def _canonical(value: Any) -> Any:
     if isinstance(value, dict):
         return {str(key): _canonical(item) for key, item in sorted(value.items())}
     return value
+
+
+def _valid_evidence_reference(row: Any) -> bool:
+    return (
+        isinstance(row, dict)
+        and isinstance(row.get("document_key"), str)
+        and type(row.get("page_number")) is int
+        and row["page_number"] >= 1
+        and ("rank" not in row or (type(row.get("rank")) is int and row["rank"] >= 1))
+    )
+
+
+def _invalid_evidence_row(row: Any) -> bool:
+    return (
+        not _valid_evidence_reference(row)
+        or ("evidence_text" in row and not isinstance(row.get("evidence_text"), str))
+        or ("source_type" in row and not isinstance(row.get("source_type"), str))
+    )
+
+
+def _is_table_evidence(passage: str) -> bool:
+    """Recognize explicit markdown table-cell labels in the current benchmark."""
+    return passage.count("|") >= 2
+
+
+def _matches_evidence(row: Any, expected: dict, *, require_table: bool = False) -> bool:
+    if not _valid_evidence_reference(row):
+        return False
+    if (row["document_key"], row["page_number"]) != (
+        expected["document_key"], expected["page_number"]
+    ):
+        return False
+    if require_table and row.get("source_type") != "table":
+        return False
+    evidence_text = row.get("evidence_text")
+    if not isinstance(evidence_text, str):
+        return False
+    return _canonical(expected["passage"]) in _canonical(evidence_text)
 
 
 def _metric(numerator: int | None, denominator: int | None, definition: str,
@@ -240,6 +286,14 @@ def evaluate(ground_truth: dict, predictions: dict | None = None, k: int = 5) ->
 
     answer_correct = answer_total = answer_missing = answer_wrong = answer_invalid = 0
     relevant_pages = retrieved_page_hits = retrieval_missing = retrieval_wrong = retrieval_invalid = 0
+    retrieval_evidence_total = retrieval_evidence_hits = 0
+    retrieval_evidence_missing = retrieval_evidence_wrong = retrieval_evidence_invalid = 0
+    retrieval_table_total = retrieval_table_hits = 0
+    retrieval_table_missing = retrieval_table_wrong = retrieval_table_invalid = 0
+    qa_context_evidence_total = qa_context_evidence_hits = 0
+    qa_context_evidence_missing = qa_context_evidence_wrong = qa_context_evidence_invalid = 0
+    qa_context_table_total = qa_context_table_hits = 0
+    qa_context_table_missing = qa_context_table_wrong = qa_context_table_invalid = 0
     citation_total = citation_correct = citation_missing = citation_wrong = 0
     citation_invalid = citation_recall_hits = citation_recall_total = citation_recall_wrong = 0
     for qa in ground_truth["qa_pairs"]:
@@ -256,6 +310,14 @@ def evaluate(ground_truth: dict, predictions: dict | None = None, k: int = 5) ->
 
         expected_pages = {(item["document_key"], item["page_number"])
                           for item in qa["expected_evidence"]}
+        expected_evidence = qa["expected_evidence"]
+        expected_table_evidence = [
+            item for item in expected_evidence if _is_table_evidence(item["passage"])
+        ]
+        retrieval_evidence_total += len(expected_evidence)
+        retrieval_table_total += len(expected_table_evidence)
+        qa_context_evidence_total += len(expected_evidence)
+        qa_context_table_total += len(expected_table_evidence)
         relevant_pages += len(expected_pages)
         citation_recall_total += len(expected_pages)
         raw_retrieval_rows = retrieval_predictions.get(qa_id, [])
@@ -269,8 +331,14 @@ def evaluate(ground_truth: dict, predictions: dict | None = None, k: int = 5) ->
                     or row["page_number"] < 1
                     or ("rank" in row and (type(row["rank"]) is not int or row["rank"] < 1))):
                 retrieval_invalid += 1
+            if _invalid_evidence_row(row):
+                retrieval_evidence_invalid += 1
+                if isinstance(row, dict) and row.get("source_type") == "table":
+                    retrieval_table_invalid += 1
         if qa_id not in retrieval_predictions:
             retrieval_missing += len(expected_pages)
+            retrieval_evidence_missing += len(expected_evidence)
+            retrieval_table_missing += len(expected_table_evidence)
         else:
             valid_rows = [item for item in retrieval_predictions[qa_id]
                           if isinstance(item, dict)
@@ -283,6 +351,46 @@ def evaluate(ground_truth: dict, predictions: dict | None = None, k: int = 5) ->
                                for item in valid_rows[:k]}
             retrieved_page_hits += len(expected_pages & retrieved_pages)
             retrieval_wrong += len(expected_pages - retrieved_pages)
+            top_rows = valid_rows[:k]
+            for expected in expected_evidence:
+                if any(_matches_evidence(row, expected) for row in top_rows):
+                    retrieval_evidence_hits += 1
+                else:
+                    retrieval_evidence_wrong += 1
+            for expected in expected_table_evidence:
+                if any(_matches_evidence(row, expected, require_table=True) for row in top_rows):
+                    retrieval_table_hits += 1
+                else:
+                    retrieval_table_wrong += 1
+
+        qa_evidence_predictions = predictions.get("qa_evidence", {})
+        if "qa_evidence" in predictions:
+            if qa_id not in qa_evidence_predictions:
+                qa_context_evidence_missing += len(expected_evidence)
+                qa_context_table_missing += len(expected_table_evidence)
+            else:
+                context_rows = qa_evidence_predictions[qa_id]
+                if not isinstance(context_rows, list):
+                    qa_context_evidence_invalid += 1
+                    qa_context_table_invalid += 1
+                    qa_context_evidence_wrong += len(expected_evidence)
+                    qa_context_table_wrong += len(expected_table_evidence)
+                else:
+                    for row in context_rows:
+                        if _invalid_evidence_row(row):
+                            qa_context_evidence_invalid += 1
+                            if isinstance(row, dict) and row.get("source_type") == "table":
+                                qa_context_table_invalid += 1
+                    for expected in expected_evidence:
+                        if any(_matches_evidence(row, expected) for row in context_rows):
+                            qa_context_evidence_hits += 1
+                        else:
+                            qa_context_evidence_wrong += 1
+                    for expected in expected_table_evidence:
+                        if any(_matches_evidence(row, expected, require_table=True) for row in context_rows):
+                            qa_context_table_hits += 1
+                        else:
+                            qa_context_table_wrong += 1
         if qa_id not in citation_predictions:
             citation_missing += len(expected_pages)
             continue
@@ -336,6 +444,21 @@ def evaluate(ground_truth: dict, predictions: dict | None = None, k: int = 5) ->
     citation_available = component_available("citations")
     answer_available = component_available("answers")
     conflict_available = component_available("conflicts")
+    retrieval_evidence_schema = predictions.get("retrieval_evidence_schema") == 1 or any(
+        isinstance(row, dict) and isinstance(row.get("evidence_text"), str)
+        for rows in retrieval_predictions.values() if isinstance(rows, list)
+        for row in rows
+    )
+    retrieval_evidence_available = retrieval_available and retrieval_evidence_schema
+    qa_context_available = retrieval_evidence_available and "qa_evidence" in predictions
+    retrieval_evidence_reason = component_reason("retrieval") or (
+        "retrieved chunk text is not included in the prediction file"
+        if retrieval_available and not retrieval_evidence_schema else None
+    )
+    qa_context_reason = retrieval_evidence_reason or (
+        "comparison-expanded QA evidence is not included in the prediction file"
+        if retrieval_evidence_available and "qa_evidence" not in predictions else None
+    )
     metrics = {
         "answer_exact_match": _metric(answer_correct, answer_total,
             "Exact answer equality after whitespace and case normalization; this is not semantic grading.",
@@ -358,6 +481,34 @@ def evaluate(ground_truth: dict, predictions: dict | None = None, k: int = 5) ->
             incorrect_predictions=retrieval_wrong if retrieval_available else 0,
             invalid_predictions=retrieval_invalid if retrieval_available else 0,
             reason=component_reason("retrieval")),
+        "retrieval_evidence_recall_at_k": _metric(retrieval_evidence_hits, retrieval_evidence_total,
+            f"Labeled evidence passages found verbatim in retrieved chunk text among the first {k} ranked results.",
+            available=retrieval_evidence_available,
+            missing_predictions=retrieval_evidence_missing if retrieval_evidence_available else 0,
+            incorrect_predictions=retrieval_evidence_wrong if retrieval_evidence_available else 0,
+            invalid_predictions=retrieval_evidence_invalid if retrieval_evidence_available else 0,
+            reason=retrieval_evidence_reason),
+        "retrieval_table_evidence_recall_at_k": _metric(retrieval_table_hits, retrieval_table_total,
+            f"Labeled markdown-table evidence passages found in source_type=table chunks among the first {k} ranked results.",
+            available=retrieval_evidence_available,
+            missing_predictions=retrieval_table_missing if retrieval_evidence_available else 0,
+            incorrect_predictions=retrieval_table_wrong if retrieval_evidence_available else 0,
+            invalid_predictions=retrieval_table_invalid if retrieval_evidence_available else 0,
+            reason=retrieval_evidence_reason),
+        "qa_context_evidence_recall": _metric(qa_context_evidence_hits, qa_context_evidence_total,
+            "Labeled evidence passages present in the full evidence context assembled for QA, including targeted table expansion.",
+            available=qa_context_available,
+            missing_predictions=qa_context_evidence_missing if qa_context_available else 0,
+            incorrect_predictions=qa_context_evidence_wrong if qa_context_available else 0,
+            invalid_predictions=qa_context_evidence_invalid if qa_context_available else 0,
+            reason=qa_context_reason),
+        "qa_context_table_evidence_recall": _metric(qa_context_table_hits, qa_context_table_total,
+            "Labeled markdown-table evidence passages present in source_type=table chunks in the full QA evidence context.",
+            available=qa_context_available,
+            missing_predictions=qa_context_table_missing if qa_context_available else 0,
+            incorrect_predictions=qa_context_table_wrong if qa_context_available else 0,
+            invalid_predictions=qa_context_table_invalid if qa_context_available else 0,
+            reason=qa_context_reason),
         "citation_page_correctness": _metric(citation_correct, citation_total,
             "Emitted citations matching a labeled evidence document and page divided by all emitted citations.",
             available=citation_available and citation_total > 0,

@@ -5,6 +5,7 @@ import pytest
 
 from evaluation.generate_retrieval_predictions import (
     RetrievalEvaluationError,
+    collect_retrieval_outputs,
     collect_retrieval_predictions,
     make_prediction_document,
     _prepare_work_dir,
@@ -120,6 +121,93 @@ def test_missing_query_predictions_count_expected_pages_separately():
     assert metric["denominator"] == 3
     assert metric["missing_predictions"] == 3
     assert metric["invalid_predictions"] == 0
+
+
+def test_evaluation_checks_labeled_passages_and_expanded_table_evidence_separately():
+    qa = LABELS["qa_pairs"]
+    initial_results = {
+        qa[0]["question"]: [
+            {"document_id": 101, "filename": "synthetic_cedar_a.pdf", "page_number": 1,
+             "chunk_id": "a-text", "source_type": "text",
+             "text": "Entity: Cedar Trial\nEnrollment", "score": 0.8},
+            {"document_id": 202, "filename": "synthetic_cedar_b.pdf", "page_number": 1,
+             "chunk_id": "b-text", "source_type": "text",
+             "text": "Entity: Cedar Trial\nEnrollment", "score": 0.75},
+            {"document_id": 202, "filename": "synthetic_cedar_b.pdf", "page_number": 1,
+             "chunk_id": "b-table", "source_type": "table",
+             "text": "| Field | Value |\n| --- | --- |\n| Enrollment | 44 |", "score": 0.7},
+        ],
+        qa[1]["question"]: [{
+            "document_id": 101, "filename": "synthetic_cedar_a.pdf", "page_number": 2,
+            "chunk_id": "a-result", "source_type": "text",
+            "text": "Reported score change: +3 points", "score": 0.9,
+        }],
+        qa[2]["question"]: [],
+    }
+    table_rows = [
+        {"document_id": 101, "filename": "synthetic_cedar_a.pdf", "page_number": 1,
+         "chunk_id": "a-table", "source_type": "table",
+         "text": "| Field | Value |\n| --- | --- |\n| Enrollment | 40 |"},
+        {"document_id": 202, "filename": "synthetic_cedar_b.pdf", "page_number": 1,
+         "chunk_id": "b-table", "source_type": "table",
+         "text": "| Field | Value |\n| --- | --- |\n| Enrollment | 44 |"},
+    ]
+
+    class TableAwareFakeRetriever(FakeRetriever):
+        def retrieve_table_evidence(self, field, document_ids, source_pages=None):
+            allowed_pages = set(source_pages or ())
+            return [
+                row for row in table_rows
+                if row["document_id"] in document_ids
+                and (not allowed_pages or (row["document_id"], row["page_number"]) in allowed_pages)
+                and field.casefold() in row["text"].casefold()
+            ]
+
+    retriever = TableAwareFakeRetriever(initial_results)
+    top_k, qa_evidence = collect_retrieval_outputs(LABELS, retriever, INDEX_METADATA, top_k=5)
+    cedar_table_rows = {
+        (row["document_key"], row["page_number"], row["evidence_text"])
+        for row in qa_evidence[qa[0]["id"]]
+        if row.get("source_type") == "table"
+    }
+    assert any(key == "synthetic_cedar_a.pdf" and page == 1 and "Enrollment | 40" in text
+               for key, page, text in cedar_table_rows)
+    assert any(key == "synthetic_cedar_b.pdf" and page == 1 and "Enrollment | 44" in text
+               for key, page, text in cedar_table_rows)
+    predictions = make_prediction_document(top_k, qa_evidence=qa_evidence, top_k=5)
+    report = evaluate(LABELS, predictions, k=5)
+    metrics = report["metrics"]
+
+    assert metrics["retrieval_recall_at_k"]["numerator"] == 3
+    assert metrics["retrieval_recall_at_k"]["denominator"] == 3
+    assert metrics["retrieval_evidence_recall_at_k"]["numerator"] == 2
+    assert metrics["retrieval_evidence_recall_at_k"]["denominator"] == 3
+    assert metrics["retrieval_table_evidence_recall_at_k"]["numerator"] == 1
+    assert metrics["retrieval_table_evidence_recall_at_k"]["denominator"] == 2
+    assert metrics["qa_context_evidence_recall"]["numerator"] == 3
+    assert metrics["qa_context_evidence_recall"]["denominator"] == 3
+    assert metrics["qa_context_table_evidence_recall"]["numerator"] == 2
+    assert metrics["qa_context_table_evidence_recall"]["denominator"] == 2
+
+
+def test_evidence_recall_reports_missing_predictions_and_invalid_evidence_text():
+    predictions = make_prediction_document({
+        "cedar-enrollment-disagreement": [
+            {"document_key": "synthetic_cedar_a.pdf", "page_number": 1, "rank": 1,
+             "source_type": "table", "evidence_text": 25},
+        ],
+    }, qa_evidence={}, top_k=5)
+    report = evaluate(LABELS, predictions, k=5)
+    retrieval_evidence = report["metrics"]["retrieval_evidence_recall_at_k"]
+    table_evidence = report["metrics"]["retrieval_table_evidence_recall_at_k"]
+    context_evidence = report["metrics"]["qa_context_evidence_recall"]
+
+    assert retrieval_evidence["missing_predictions"] == 1
+    assert retrieval_evidence["invalid_predictions"] == 1
+    assert table_evidence["missing_predictions"] == 0
+    assert table_evidence["incorrect_predictions"] == 2
+    assert table_evidence["invalid_predictions"] == 1
+    assert context_evidence["missing_predictions"] == 3
 
 
 def test_work_dir_refuses_repository_and_private_data_locations(tmp_path):

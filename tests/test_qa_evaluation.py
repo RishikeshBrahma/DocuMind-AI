@@ -176,7 +176,7 @@ def test_multi_source_guard_accepts_each_value_with_its_own_page_citation():
     ]
 
 
-def test_qa_expands_only_matching_cedar_table_rows_and_cites_both_sources(tmp_path):
+def test_qa_expands_only_matching_cedar_table_rows_and_cites_both_sources(tmp_path, monkeypatch):
     question = "What enrollment counts are reported for Cedar Trial?"
     passages = _cedar_enrollment_passages()
     from app.ingestion.table_extractor import TableExtractor
@@ -204,6 +204,11 @@ def test_qa_expands_only_matching_cedar_table_rows_and_cites_both_sources(tmp_pa
 
     chunker = TextChunker()
     table_chunks = [chunk for chunk in indexed_chunks if chunk["source_type"] == "table"]
+    ranked_b_table = next(
+        chunk for chunk in table_chunks
+        if chunk["document_id"] == 22 and chunk["page_number"] == 1
+    )
+    passages[-1] = {**ranked_b_table, "score": 0.7}
     # Same field/numeric content is excluded when it belongs to another entity;
     # another enrollment row from Cedar is excluded when it is on another page.
     table_chunks.extend(chunker.chunk_pages(
@@ -230,9 +235,45 @@ def test_qa_expands_only_matching_cedar_table_rows_and_cites_both_sources(tmp_pa
         "Cedar Trial B reports enrollment of 44 [Doc 22, Page 1]."
     )
     model = StubGroq(answer)
-    response = asyncio.run(
-        QAChain(TableAwareRetriever(passages), model).answer(question, document_ids=[11, 22])
-    )
+    recorded = RecordingRetriever(TableAwareRetriever(passages))
+    chain = QAChain(recorded, model)
+    import app.rag.qa_chain as qa_chain_module
+    guard_inputs = []
+    extract_inputs = []
+    strip_inputs = []
+    actual_guard = qa_chain_module.check_multi_source_completeness
+
+    def observe_guard(question, answer, evidence):
+        guard_inputs.append(evidence)
+        return actual_guard(question, answer, evidence)
+
+    monkeypatch.setattr(qa_chain_module, "check_multi_source_completeness", observe_guard)
+    actual_extract = chain.citation_extractor.extract_citations
+    actual_strip = chain.citation_extractor.remove_unretrieved_references
+
+    def observe_extract(*, answer, passages):
+        extract_inputs.append(passages)
+        return actual_extract(answer=answer, passages=passages)
+
+    def observe_strip(answer, passages):
+        strip_inputs.append(passages)
+        return actual_strip(answer, passages)
+
+    monkeypatch.setattr(chain.citation_extractor, "extract_citations", observe_extract)
+    monkeypatch.setattr(chain.citation_extractor, "remove_unretrieved_references", observe_strip)
+    answers, citations, retrieval, qa_evidence = asyncio.run(collect_qa_predictions(
+        {"qa_pairs": [next(
+            qa for qa in GROUND_TRUTH["qa_pairs"]
+            if qa["id"] == "cedar-enrollment-disagreement"
+        )]},
+        chain,
+        {11: "synthetic_cedar_a.pdf", 22: "synthetic_cedar_b.pdf"},
+        top_k=5,
+    ))
+    response = {
+        "answer": answers["cedar-enrollment-disagreement"],
+        "citations": citations["cedar-enrollment-disagreement"],
+    }
 
     assert "| Enrollment | 40 |" in model.prompts[0][0]
     assert "| Enrollment | 44 |" in model.prompts[0][0]
@@ -241,12 +282,53 @@ def test_qa_expands_only_matching_cedar_table_rows_and_cites_both_sources(tmp_pa
     assert "| Enrollment | 99 |" not in model.prompts[0][0]
     assert "40 [synthetic_cedar_a.pdf, Page 1]" in response["answer"]
     assert "44 [synthetic_cedar_b.pdf, Page 1]" in response["answer"]
-    assert [(item["document_id"], item["page_number"]) for item in response["citations"]] == [
+    assert response["citations"] == [
+        {"document_key": "synthetic_cedar_a.pdf", "page_number": 1},
+        {"document_key": "synthetic_cedar_b.pdf", "page_number": 1},
+    ]
+    assert len(guard_inputs) == len(extract_inputs) == len(strip_inputs) == 1
+    assert guard_inputs[0] is recorded.last_context_passages
+    assert extract_inputs[0] is recorded.last_context_passages
+    assert strip_inputs[0] is recorded.last_context_passages
+    source_citations = chain.citation_extractor.extract_citations(
+        answer=model.response, passages=recorded.last_context_passages
+    )
+    assert [(item["document_id"], item["page_number"]) for item in source_citations] == [
         (11, 1), (22, 1),
     ]
-    assert "Enrollment | 40" in response["citations"][0]["text_snippet"]
-    assert "Enrollment | 44" in response["citations"][1]["text_snippet"]
-    assert "Age | 18" not in response["citations"][0]["text_snippet"]
+    assert "Enrollment | 40" in source_citations[0]["text_snippet"]
+    assert "Enrollment | 44" in source_citations[1]["text_snippet"]
+    assert "Age | 18" not in source_citations[0]["text_snippet"]
+    context_tables = [
+        passage for passage in recorded.last_context_passages
+        if passage.get("source_type") == "table"
+    ]
+    assert {(passage["document_id"], passage["page_number"]) for passage in context_tables} == {
+        (11, 1), (22, 1),
+    }
+    completeness = check_multi_source_completeness(
+        question, model.response, recorded.last_context_passages
+    )
+    assert completeness is not None and completeness.complete
+    assert {(claim.value, claim.document_id, claim.page_number) for claim in completeness.claims} == {
+        ("40", 11, 1), ("44", 22, 1),
+    }
+    assert retrieval["cedar-enrollment-disagreement"][-1]["source_type"] == "table"
+    expanded_rows = qa_evidence["cedar-enrollment-disagreement"]
+    assert any(row["document_key"] == "synthetic_cedar_a.pdf"
+               and row["page_number"] == 1 and row["source_type"] == "table"
+               and "Enrollment | 40" in row["evidence_text"] for row in expanded_rows)
+    assert any(row["document_key"] == "synthetic_cedar_b.pdf"
+               and row["page_number"] == 1 and row["source_type"] == "table"
+               and "Enrollment | 44" in row["evidence_text"] for row in expanded_rows)
+    diagnostic_predictions = make_prediction_document(
+        answers, citations, retrieval, qa_evidence, top_k=5
+    )
+    diagnostic_report = evaluate(GROUND_TRUTH, diagnostic_predictions)
+    assert diagnostic_report["metrics"]["retrieval_table_evidence_recall_at_k"]["numerator"] == 1
+    assert diagnostic_report["metrics"]["retrieval_table_evidence_recall_at_k"]["denominator"] == 2
+    assert diagnostic_report["metrics"]["qa_context_table_evidence_recall"]["numerator"] == 2
+    assert diagnostic_report["metrics"]["qa_context_table_evidence_recall"]["denominator"] == 2
 
 
 def test_qa_keeps_safe_fallback_when_a_source_table_row_is_unavailable(tmp_path):
@@ -266,7 +348,7 @@ def test_qa_keeps_safe_fallback_when_a_source_table_row_is_unavailable(tmp_path)
 
     one_sided = "Cedar Trial B reports enrollment of 44 [Doc 22, Page 1]."
     response = asyncio.run(
-        QAChain(TableAwareRetriever(_cedar_enrollment_passages()), StubGroq(one_sided)).answer(
+        QAChain(RecordingRetriever(TableAwareRetriever(_cedar_enrollment_passages())), StubGroq(one_sided)).answer(
             question, document_ids=[11, 22]
         )
     )
@@ -381,7 +463,7 @@ def test_qa_prediction_adapter_maps_only_chain_outputs_and_keeps_unsupported_emp
     recorded = RecordingRetriever(QuestionAwareRetriever([]))
     model = StubGroq("Evidence answer [Doc 11, Page 2]")
     chain = QAChain(recorded, model)
-    answers, citations, retrieval = asyncio.run(collect_qa_predictions(
+    answers, citations, retrieval, qa_evidence = asyncio.run(collect_qa_predictions(
         GROUND_TRUTH, chain,
         {11: "synthetic_cedar_a.pdf", 22: "synthetic_cedar_b.pdf"},
         top_k=5,
@@ -639,12 +721,14 @@ def test_qa_citations_are_explicit_only_concise_and_mapped_to_supporting_source_
     retriever = RecordingRetriever(QuestionAwareRetriever([]))
     model = QuestionAwareModel()
     chain = QAChain(retriever, model)
-    answers, citations, retrieved = asyncio.run(collect_qa_predictions(
+    answers, citations, retrieved, qa_evidence = asyncio.run(collect_qa_predictions(
         GROUND_TRUTH, chain,
         {11: "synthetic_cedar_a.pdf", 22: "synthetic_cedar_b.pdf"},
         top_k=5,
     ))
-    predictions = make_prediction_document(answers, citations, retrieved, top_k=5)
+    predictions = make_prediction_document(
+        answers, citations, retrieved, qa_evidence, top_k=5
+    )
     report = evaluate(GROUND_TRUTH, predictions)
 
     enrollment_answer = answers["cedar-enrollment-disagreement"]

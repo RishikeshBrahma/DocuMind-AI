@@ -40,14 +40,24 @@ class RecordingRetriever:
     def __init__(self, retriever):
         self.delegate = retriever
         self.last_results: list[dict] = []
+        self.last_context_passages: list[dict] = []
 
     def retrieve(self, *, query: str, top_k: int = 5, document_ids=None, min_score: float = 0.0):
         self.last_results = self.delegate.retrieve(
             query=query, top_k=top_k, document_ids=document_ids, min_score=min_score
         )
+        self.last_context_passages = []
         return self.last_results
 
+    def retrieve_table_evidence(self, field, document_ids, source_pages=None):
+        """Preserve the delegate's narrow table lookup capability for QAChain."""
+        lookup = getattr(self.delegate, "retrieve_table_evidence", None)
+        if not callable(lookup):
+            return []
+        return lookup(field, document_ids, source_pages=source_pages)
+
     def format_context(self, passages: list[dict]) -> str:
+        self.last_context_passages = passages
         return self.delegate.format_context(passages)
 
 
@@ -57,7 +67,12 @@ async def collect_qa_predictions(
     id_to_filename: dict[int, str],
     *,
     top_k: int = 5,
-) -> tuple[dict[str, Any], dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]]]:
+) -> tuple[
+    dict[str, Any],
+    dict[str, list[dict[str, Any]]],
+    dict[str, list[dict[str, Any]]],
+    dict[str, list[dict[str, Any]]],
+]:
     """Run QAChain on benchmark questions, using labels only for query scope."""
     filename_to_id = {filename: document_id for document_id, filename in id_to_filename.items()}
     if len(filename_to_id) != len(id_to_filename):
@@ -65,6 +80,40 @@ async def collect_qa_predictions(
     answers: dict[str, Any] = {}
     citations: dict[str, list[dict[str, Any]]] = {}
     retrieval: dict[str, list[dict[str, Any]]] = {}
+    qa_evidence: dict[str, list[dict[str, Any]]] = {}
+
+    def serialize_passages(passages, allowed_ids, *, include_rank=False):
+        rows = []
+        for rank, passage in enumerate(passages or [], start=1):
+            if not isinstance(passage, dict):
+                rows.append({"invalid_evidence_row": True})
+                continue
+            document_id = passage.get("document_id")
+            page_number = passage.get("page_number")
+            valid_reference = (
+                type(document_id) is int
+                and document_id in id_to_filename
+                and document_id in allowed_ids
+                and type(page_number) is int
+                and page_number >= 1
+            )
+            if not valid_reference:
+                row = {"document_key": None, "page_number": page_number}
+            else:
+                row = {
+                    "document_key": id_to_filename[document_id],
+                    "page_number": page_number,
+                }
+            if include_rank:
+                row["rank"] = rank
+            if valid_reference:
+                for name in ("chunk_id", "source_type", "score"):
+                    if name in passage:
+                        row[name] = passage[name]
+                if isinstance(passage.get("text"), str):
+                    row["evidence_text"] = passage["text"]
+            rows.append(row)
+        return rows
 
     recorder = qa_chain.retriever
     for qa in ground_truth["qa_pairs"]:
@@ -84,21 +133,12 @@ async def collect_qa_predictions(
             ) from exc
         answers[qa["id"]] = response.get("answer") if isinstance(response, dict) else None
 
-        passages = recorder.last_results
-        retrieved_rows = []
-        for rank, passage in enumerate(passages, start=1):
-            document_id = passage.get("document_id") if isinstance(passage, dict) else None
-            page_number = passage.get("page_number") if isinstance(passage, dict) else None
-            if (type(document_id) is not int or document_id not in id_to_filename
-                    or document_id not in allowed_ids or type(page_number) is not int or page_number < 1):
-                retrieved_rows.append({"document_key": None, "page_number": page_number, "rank": rank})
-                continue
-            row = {"document_key": id_to_filename[document_id], "page_number": page_number, "rank": rank}
-            for name in ("chunk_id", "source_type", "score"):
-                if name in passage:
-                    row[name] = passage[name]
-            retrieved_rows.append(row)
-        retrieval[qa["id"]] = retrieved_rows
+        retrieval[qa["id"]] = serialize_passages(
+            recorder.last_results, allowed_ids, include_rank=True
+        )
+        qa_evidence[qa["id"]] = serialize_passages(
+            getattr(recorder, "last_context_passages", []), allowed_ids
+        )
 
         citation_rows = []
         raw_citations = response.get("citations") if isinstance(response, dict) else None
@@ -119,16 +159,25 @@ async def collect_qa_predictions(
                     "page_number": page_number,
                 })
         citations[qa["id"]] = citation_rows
-    return answers, citations, retrieval
+    return answers, citations, retrieval, qa_evidence
 
 
-def make_prediction_document(answers: dict, citations: dict, retrieval: dict, *, top_k: int) -> dict:
+def make_prediction_document(
+    answers: dict,
+    citations: dict,
+    retrieval: dict,
+    qa_evidence: dict,
+    *,
+    top_k: int,
+) -> dict:
     not_run = {"available": False, "reason": "This QA evaluation did not execute this component."}
     return {
         "extractions": {},
         "provenance": {},
         "answers": answers,
         "retrieval": retrieval,
+        "qa_evidence": qa_evidence,
+        "retrieval_evidence_schema": 1,
         "citations": citations,
         "conflicts": {},
         "component_status": {
@@ -143,7 +192,7 @@ def make_prediction_document(answers: dict, citations: dict, retrieval: dict, *,
             "generator": GENERATOR_ID,
             "kind": "synthetic_groq_qa_evaluation",
             "top_k": top_k,
-            "scope": "Actual QAChain, configured Groq client, and isolated synthetic-only FAISS index.",
+            "scope": "Actual QAChain, configured Groq client, and isolated synthetic-only FAISS index; ranked retrieval and final QA context are recorded separately.",
         },
     }
 
@@ -199,12 +248,14 @@ def generate_qa_predictions(
     recording_retriever = RecordingRetriever(retriever)
     qa_chain = qa_chain_factory(recording_retriever)
     try:
-        answers, citations, retrieval = asyncio.run(
+        answers, citations, retrieval, qa_evidence = asyncio.run(
             collect_qa_predictions(labels, qa_chain, id_to_filename, top_k=top_k)
         )
     except RetrievalEvaluationError:
         raise
-    predictions = make_prediction_document(answers, citations, retrieval, top_k=top_k)
+    predictions = make_prediction_document(
+        answers, citations, retrieval, qa_evidence, top_k=top_k
+    )
     output.write_text(json.dumps(predictions, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
     return predictions, isolated_dir
 

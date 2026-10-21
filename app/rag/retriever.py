@@ -3,6 +3,7 @@ import json
 import re
 from loguru import logger
 
+from app.rag.answer_completeness import find_multi_source_comparison_targets
 from app.rag.vector_store import VectorStore
 
 
@@ -88,6 +89,12 @@ class Retriever:
                 results.append(evidence)
         return results
 
+    def expand_comparison_table_evidence(
+        self, question: str, passages: list[dict]
+    ) -> list[dict]:
+        """Expand explicit comparison context with only matching table rows."""
+        return expand_comparison_table_evidence(self, question, passages)
+
     def format_context(self, passages: list[dict]) -> str:
         """Format retrieved passages into a context string."""
         context_parts = []
@@ -109,6 +116,45 @@ class Retriever:
 
 def _normalize_label(value: str) -> str:
     return " ".join(value.casefold().split())
+
+
+def expand_comparison_table_evidence(
+    retriever, question: str, passages: list[dict]
+) -> list[dict]:
+    """Add exact-field table evidence for explicit same-entity comparisons."""
+    find_tables = getattr(retriever, "retrieve_table_evidence", None)
+    if not callable(find_tables) or not passages:
+        return passages
+
+    expanded = list(passages)
+    for target in find_multi_source_comparison_targets(question, passages):
+        table_chunks = find_tables(
+            target.field,
+            target.document_ids,
+            source_pages=target.source_pages,
+        )
+        for chunk in table_chunks:
+            if chunk.get("source_type") != "table":
+                continue
+            # Replace a broadly retrieved table chunk on this page with the
+            # row-filtered excerpt for the requested field.
+            same_page_table_indices = [
+                index for index, existing in enumerate(expanded)
+                if existing.get("document_id") == chunk.get("document_id")
+                and existing.get("page_number") == chunk.get("page_number")
+                and existing.get("source_type") == "table"
+            ]
+            for index in reversed(same_page_table_indices):
+                expanded.pop(index)
+            # Keep the excerpt adjacent to the original page's text. The table
+            # source type and page metadata remain intact for citation mapping.
+            page_index = next((
+                index for index, existing in enumerate(expanded)
+                if existing.get("document_id") == chunk.get("document_id")
+                and existing.get("page_number") == chunk.get("page_number")
+            ), len(expanded))
+            expanded.insert(page_index, chunk)
+    return expanded
 
 
 def _table_field_excerpt(text: object, target_field: str) -> str | None:

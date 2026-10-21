@@ -62,12 +62,28 @@ def collect_retrieval_predictions(
     *,
     top_k: int = 5,
 ) -> dict[str, list[dict[str, Any]]]:
-    """Run labeled questions against retrieved chunks and map persisted IDs.
+    """Backwards-compatible wrapper returning ranked top-k results only."""
+    retrieval, _ = collect_retrieval_outputs(
+        ground_truth, retriever, index_metadata, top_k=top_k
+    )
+    return retrieval
+
+
+def collect_retrieval_outputs(
+    ground_truth: dict,
+    retriever,
+    index_metadata: list[dict[str, Any]],
+    *,
+    top_k: int = 5,
+) -> tuple[dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]]]:
+    """Collect top-k results and the field-expanded evidence passed to QA.
 
     This intentionally reads only each QA question and its allowed document
     keys. It never reads expected answers or expected evidence while producing
-    a prediction.
+    either prediction.
     """
+    from app.rag.retriever import expand_comparison_table_evidence
+
     if top_k < 1:
         raise RetrievalEvaluationError("top_k must be at least 1.")
     id_to_filename = _document_id_to_filename(index_metadata)
@@ -84,6 +100,41 @@ def collect_retrieval_predictions(
         )
 
     predictions: dict[str, list[dict[str, Any]]] = {}
+    qa_evidence: dict[str, list[dict[str, Any]]] = {}
+
+    def to_row(result: dict[str, Any], qa_id: str, rank: int | None = None) -> dict[str, Any]:
+        document_id = result.get("document_id")
+        page_number = result.get("page_number")
+        if type(document_id) is not int or document_id not in id_to_filename:
+            raise RetrievalEvaluationError(
+                f"Retriever returned an unknown or malformed document_id for query {qa_id}."
+            )
+        if document_id not in allowed_ids:
+            raise RetrievalEvaluationError(
+                f"Retriever returned a document outside query {qa_id}'s selected documents."
+            )
+        if type(page_number) is not int or page_number < 1:
+            raise RetrievalEvaluationError(
+                f"Retriever returned an invalid page number for query {qa_id}."
+            )
+        persisted_filename = id_to_filename[document_id]
+        if result.get("filename") not in (None, persisted_filename):
+            raise RetrievalEvaluationError(
+                f"Retriever filename disagrees with persisted metadata for document {document_id}."
+            )
+        row: dict[str, Any] = {
+            "document_key": persisted_filename,
+            "page_number": page_number,
+        }
+        if rank is not None:
+            row["rank"] = rank
+        for key in ("chunk_id", "source_type", "score"):
+            if key in result:
+                row[key] = result[key]
+        if isinstance(result.get("text"), str):
+            row["evidence_text"] = result["text"]
+        return row
+
     for qa in ground_truth["qa_pairs"]:
         allowed_ids = [filename_to_id[key] for key in qa["document_keys"]]
         try:
@@ -103,42 +154,33 @@ def collect_retrieval_predictions(
                 raise RetrievalEvaluationError(
                     f"Retriever returned a malformed result for query {qa['id']} at rank {rank}."
                 )
-            document_id = result.get("document_id")
-            page_number = result.get("page_number")
-            if type(document_id) is not int or document_id not in id_to_filename:
-                raise RetrievalEvaluationError(
-                    f"Retriever returned an unknown or malformed document_id for query {qa['id']} at rank {rank}."
-                )
-            if document_id not in allowed_ids:
-                raise RetrievalEvaluationError(
-                    f"Retriever returned a document outside query {qa['id']}'s selected documents."
-                )
-            if type(page_number) is not int or page_number < 1:
-                raise RetrievalEvaluationError(
-                    f"Retriever returned an invalid page number for query {qa['id']} at rank {rank}."
-                )
-            persisted_filename = id_to_filename[document_id]
-            if result.get("filename") not in (None, persisted_filename):
-                raise RetrievalEvaluationError(
-                    f"Retriever filename disagrees with persisted metadata for document {document_id}."
-                )
-            row = {
-                "document_key": persisted_filename,
-                "page_number": page_number,
-                "rank": rank,
-            }
-            for key in ("chunk_id", "source_type", "score"):
-                if key in result:
-                    row[key] = result[key]
-            rows.append(row)
+            try:
+                rows.append(to_row(result, qa["id"], rank))
+            except RetrievalEvaluationError as exc:
+                raise RetrievalEvaluationError(f"{exc} at rank {rank}.") from exc
         predictions[qa["id"]] = rows
-    return predictions
+
+        expanded = expand_comparison_table_evidence(
+            retriever, qa["question"], results
+        )
+        context_rows: list[dict[str, Any]] = []
+        for result in expanded:
+            if not isinstance(result, dict):
+                raise RetrievalEvaluationError(
+                    f"Expanded evidence is malformed for query {qa['id']}."
+                )
+            context_rows.append(to_row(result, qa["id"]))
+        qa_evidence[qa["id"]] = context_rows
+    return predictions, qa_evidence
 
 
-def make_prediction_document(retrieval: dict[str, list[dict[str, Any]]], *, top_k: int) -> dict:
+def make_prediction_document(
+    retrieval: dict[str, list[dict[str, Any]]], *, top_k: int,
+    qa_evidence: dict[str, list[dict[str, Any]]] | None = None,
+) -> dict:
     """Wrap retrieval output in the evaluator's existing prediction format."""
     unavailable = {"available": False, "reason": "This retrieval-only run did not execute this component."}
-    return {
+    result = {
         "extractions": {},
         "provenance": {},
         "retrieval": retrieval,
@@ -158,6 +200,10 @@ def make_prediction_document(retrieval: dict[str, list[dict[str, Any]]], *, top_
             "scope": "Actual application PDF processor, indexer, persisted FAISS metadata, and Retriever; no Groq generation.",
         },
     }
+    if qa_evidence is not None:
+        result["retrieval_evidence_schema"] = 1
+        result["qa_evidence"] = qa_evidence
+    return result
 
 
 def _prepare_work_dir(path: Path | None) -> Path:
@@ -306,8 +352,12 @@ def generate_retrieval_predictions(
     isolated_dir = _prepare_work_dir(work_dir)
     try:
         retriever, persisted_metadata = asyncio.run(_build_isolated_index(isolated_dir, labels))
-        retrieval = collect_retrieval_predictions(labels, retriever, persisted_metadata, top_k=top_k)
-        predictions = make_prediction_document(retrieval, top_k=top_k)
+        retrieval, qa_evidence = collect_retrieval_outputs(
+            labels, retriever, persisted_metadata, top_k=top_k
+        )
+        predictions = make_prediction_document(
+            retrieval, qa_evidence=qa_evidence, top_k=top_k
+        )
         output.write_text(
             json.dumps(predictions, indent=2, ensure_ascii=False, sort_keys=True) + "\n",
             encoding="utf-8",
