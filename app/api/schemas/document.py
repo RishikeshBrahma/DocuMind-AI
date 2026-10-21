@@ -11,6 +11,8 @@ class DocumentResponse(BaseModel):
     file_size: int
     status: str = "uploaded"
     progress: float = 0.0
+    page_count: int | None = None
+    processing_error: str | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
@@ -29,6 +31,7 @@ class DocumentStatusResponse(BaseModel):
     document_id: int
     status: str
     progress: float
+    processing_error: str | None = None
 
 
 class ValidationIssue(BaseModel):

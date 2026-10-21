@@ -26,8 +26,8 @@ class TestCitationExtractor:
             {"document_id": 1, "page_number": 1, "text": "Source", "score": 0.7},
         ]
         citations = self.extractor.extract_citations(answer, passages)
-        # Should still include top passages as implicit citations
-        assert len(citations) > 0
+        # Retrieved passages are not citations unless the answer cites them.
+        assert citations == []
 
     def test_document_pattern(self):
         """Test Document (full word) pattern."""

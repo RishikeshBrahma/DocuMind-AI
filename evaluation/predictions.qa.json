@@ -1,0 +1,174 @@
+{
+  "answers": {
+    "cedar-a-score-change": "Cedar Trial A reports a **score change of +3 points**【Doc 1, Page 2】.",
+    "cedar-enrollment-disagreement": "The only numeric enrollment figure that appears in the supplied material is for **Synthetic Cedar Trial B**. In the table on page 1 of the Cedar B document, the “Enrollment” field is listed with a value of **44**【Doc 2, Page 1】.\n\nFor **Synthetic Cedar Trial A**, the pages that list the “Enrollment” field (page 1 of the Cedar A document) do not include a value, so no enrollment count is provided for that trial in the evidence【Doc 1, Page 1】.",
+    "unsupported-biomarker-question": "The provided excerpts from the synthetic Cedar Trial A documentation do not identify any biomarker that was measured. The passages only list the trial’s name, study ID, enrollment number, and a reported score change, but no biomarker is mentioned. Therefore, based on the available evidence, the biomarker measured in Cedar Trial A cannot be determined.  \n\n*Citations:* The documents contain enrollment data and a score change but no reference to a biomarker ([synthetic_cedar_a.pdf, Page 1]; [synthetic_cedar_a.pdf, Page 2]; [Doc 1, Page 1 – Table 1])."
+  },
+  "citations": {
+    "cedar-a-score-change": [
+      {
+        "document_key": "synthetic_cedar_a.pdf",
+        "page_number": 2
+      },
+      {
+        "document_key": "synthetic_cedar_a.pdf",
+        "page_number": 1
+      }
+    ],
+    "cedar-enrollment-disagreement": [
+      {
+        "document_key": "synthetic_cedar_b.pdf",
+        "page_number": 1
+      },
+      {
+        "document_key": "synthetic_cedar_a.pdf",
+        "page_number": 1
+      },
+      {
+        "document_key": "synthetic_cedar_a.pdf",
+        "page_number": 2
+      }
+    ],
+    "unsupported-biomarker-question": [
+      {
+        "document_key": "synthetic_cedar_a.pdf",
+        "page_number": 1
+      },
+      {
+        "document_key": "synthetic_cedar_a.pdf",
+        "page_number": 2
+      }
+    ]
+  },
+  "component_status": {
+    "answers": {
+      "available": true,
+      "method": "DocuMind QAChain with configured Groq client"
+    },
+    "citations": {
+      "available": true,
+      "method": "DocuMind CitationExtractor outputs mapped through persisted index metadata"
+    },
+    "conflicts": {
+      "available": false,
+      "reason": "This QA evaluation did not execute this component."
+    },
+    "extractions": {
+      "available": false,
+      "reason": "This QA evaluation did not execute this component."
+    },
+    "provenance": {
+      "available": false,
+      "reason": "This QA evaluation did not execute this component."
+    },
+    "retrieval": {
+      "available": true,
+      "method": "DocuMind Retriever passages captured from QAChain"
+    }
+  },
+  "conflicts": {},
+  "extractions": {},
+  "provenance": {},
+  "retrieval": {
+    "cedar-a-score-change": [
+      {
+        "chunk_id": "4fa30c8a32236fc7c47aef94383356f36d34ba9bdee0285d2cb362d968a1b321",
+        "document_key": "synthetic_cedar_a.pdf",
+        "page_number": 2,
+        "rank": 1,
+        "score": 0.6558400392532349,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "5d66ea78d7164c20b5003c4480568da00f19e1fd5b10c995360604d82d259b60",
+        "document_key": "synthetic_cedar_a.pdf",
+        "page_number": 1,
+        "rank": 2,
+        "score": 0.5125686526298523,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "9765dd28388a7ea1aa709c686838e9afc92cd991287240985126ad6b9f7d3060",
+        "document_key": "synthetic_cedar_a.pdf",
+        "page_number": 1,
+        "rank": 3,
+        "score": 0.2025545835494995,
+        "source_type": "table"
+      }
+    ],
+    "cedar-enrollment-disagreement": [
+      {
+        "chunk_id": "af30a62e387055d0a8e0443f917e6fe9314126d1b5637a9da8dd8801f60e2d09",
+        "document_key": "synthetic_cedar_b.pdf",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.545272707939148,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "5d66ea78d7164c20b5003c4480568da00f19e1fd5b10c995360604d82d259b60",
+        "document_key": "synthetic_cedar_a.pdf",
+        "page_number": 1,
+        "rank": 2,
+        "score": 0.5158401131629944,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "4fa30c8a32236fc7c47aef94383356f36d34ba9bdee0285d2cb362d968a1b321",
+        "document_key": "synthetic_cedar_a.pdf",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.47115930914878845,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "7cb7c372efa61f94f4fde0e060ec5e344538a5a92dceaed958ca82d49c110623",
+        "document_key": "synthetic_cedar_b.pdf",
+        "page_number": 2,
+        "rank": 4,
+        "score": 0.46406203508377075,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "adaf9eac25a6d126df049da0e76d4e96fc3a2851e9986c3fb0e301ce2b8d1f43",
+        "document_key": "synthetic_cedar_b.pdf",
+        "page_number": 1,
+        "rank": 5,
+        "score": 0.2589816451072693,
+        "source_type": "table"
+      }
+    ],
+    "unsupported-biomarker-question": [
+      {
+        "chunk_id": "5d66ea78d7164c20b5003c4480568da00f19e1fd5b10c995360604d82d259b60",
+        "document_key": "synthetic_cedar_a.pdf",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.5105452537536621,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "4fa30c8a32236fc7c47aef94383356f36d34ba9bdee0285d2cb362d968a1b321",
+        "document_key": "synthetic_cedar_a.pdf",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.4972064793109894,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "9765dd28388a7ea1aa709c686838e9afc92cd991287240985126ad6b9f7d3060",
+        "document_key": "synthetic_cedar_a.pdf",
+        "page_number": 1,
+        "rank": 3,
+        "score": 0.0860920175909996,
+        "source_type": "table"
+      }
+    ]
+  },
+  "run_metadata": {
+    "generator": "evaluation.generate_qa_predictions",
+    "kind": "synthetic_groq_qa_evaluation",
+    "scope": "Actual QAChain, configured Groq client, and isolated synthetic-only FAISS index.",
+    "top_k": 5
+  }
+}

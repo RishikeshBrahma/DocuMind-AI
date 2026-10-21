@@ -17,21 +17,61 @@ DocuMind-AI is an AI-powered platform for extracting structured data from PDFs, 
 
 ## Quick Start
 
-```bash
-# Clone and setup
-git clone <repo-url>
-cd DocuMind-AI
-pip install -r requirements.txt
+Use the existing virtual environment from PowerShell:
 
-# Configure
-cp .env.example .env
-# Edit .env with your API keys
+```powershell
+cd C:\DocuMind-AI
+.\.venv-1\Scripts\Activate.ps1
 
-# Initialize database
-python scripts/setup_database.py
+Copy-Item .env.example .env
+# Edit .env and replace the GROQ_API_KEY placeholder with your own key.
+# Never commit .env or paste its contents into logs or issue reports.
 
-# Run the application
-python run.py
+python scripts\setup_database.py
+```
+
+Start the backend and UI in separate PowerShell windows from `C:\DocuMind-AI`:
+
+```powershell
+# Window 1: FastAPI backend
+cd C:\DocuMind-AI
+.\.venv-1\Scripts\Activate.ps1
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+```powershell
+# Window 2: Streamlit frontend
+cd C:\DocuMind-AI
+.\.venv-1\Scripts\Activate.ps1
+python -m streamlit run app/ui/Home.py --server.port 8501
+```
+
+The combined launcher is also available with `python run.py`.
+
+Runtime configuration uses these variable names: `GROQ_API_KEY`, `GROQ_MODEL`, `DATABASE_URL`, `EMBEDDING_MODEL`, `UPLOAD_DIR`, `PROCESSED_DIR`, `VECTOR_INDEX_DIR`, `EXPORT_DIR`, `API_HOST`, `API_PORT`, and `DEBUG`. SQLite is the default database. A Groq key is needed for structured extraction and generated research answers, but not PDF upload/processing. The Sentence Transformers model named by `EMBEDDING_MODEL` is needed for indexing and retrieval.
+
+The API docs are at http://127.0.0.1:8000/docs and the UI is at http://127.0.0.1:8501.
+
+## Manual end-to-end smoke checklist
+
+1. Upload a non-private PDF in **Documents**. Confirm status `completed` and the expected page count. Confirm page text/tables are persisted under the document's `metadata_json.pages` (the uploaded document endpoint returns status and page count; page records are stored in SQLite).
+2. Run structured extraction with a configured Groq key. Check extracted fields, source filename/page/snippet provenance, and visible missing/invalid field findings.
+3. Extract two documents that make competing claims about the same entity and field. In **Extraction Review**, inspect both source claims and resolve only through an explicit decision. Confirm the original values remain unchanged.
+4. Export the reviewed document or a batch. Open the downloaded `.xlsx` and check Records, Validation, Conflicts, and Source Documents sheets.
+5. In **Research Chat**, ask a question across at least two completed documents. Check that each citation filename/page corresponds to a displayed evidence snippet. Ask an unsupported question and confirm the response says the available documents do not establish it.
+6. In **Paper Comparison**, check methods, datasets, reported results, and limitations. Unsupported items should say “Not reported”; supported claims should show source pages.
+
+Automated offline coverage for these steps is in `tests/test_document_processor.py`, `tests/test_extraction_provenance.py`, `tests/test_conflicts.py`, `tests/test_export_workflow.py`, and `tests/test_rag_workflow.py`. These tests mock provider calls and embeddings. They do not verify a live Groq account or browser interaction.
+
+## Evaluation
+
+No sample PDF was available in `evaluation/datasets` when this dataset was audited. There are PDFs in local `data/`, but they may be private uploads and were not copied into the benchmark or inspected for labeling. `evaluation/ground_truth.json` therefore has no labeled records, and the metrics are correctly reported as unavailable until manually verified labels and prediction outputs are added. See [evaluation/README.md](evaluation/README.md) for the schema, metric definitions, and commands.
+
+## Runtime prerequisites and limitations
+
+- OCR fallback requires the Tesseract executable installed and discoverable on `PATH`; the Python `pytesseract` package alone is not the OCR engine.
+- The configured Sentence Transformers model must already be cached or downloaded on first use. The audit did not download model files.
+- No live UI/API smoke test, OCR run against a system Tesseract binary, model download, or paid Groq request was performed as part of the offline test suite. Run the manual checklist locally when these prerequisites are configured.
 ```
 
 - **API**: http://localhost:8000/docs

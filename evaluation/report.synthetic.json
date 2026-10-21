@@ -1,0 +1,94 @@
+{
+  "ground_truth_version": "1.2",
+  "dataset_status": "synthetic_manually_verified",
+  "counts": {
+    "documents": 3,
+    "qa_pairs": 3,
+    "conflict_cases": 2
+  },
+  "metrics": {
+    "structured_field_accuracy": {
+      "numerator": null,
+      "denominator": 12,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Exact normalized equality across labeled fields; absent field outputs count as missing, not incorrect values.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "reason": "Groq API key is not configured; no provider call was made."
+    },
+    "missing_field_behavior": {
+      "numerator": null,
+      "denominator": 3,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Expected-null fields explicitly predicted as null divided by labeled expected-null fields.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "reason": "Groq API key is not configured; no provider call was made."
+    },
+    "retrieval_recall_at_k": {
+      "numerator": null,
+      "denominator": 3,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Distinct expected evidence (document_key, page_number) pairs in the first 5 retrieved results divided by labeled evidence pairs.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "reason": "Configured Sentence Transformers model is not available locally; no model download was attempted."
+    },
+    "citation_page_correctness": {
+      "numerator": null,
+      "denominator": 0,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Emitted citations matching a labeled evidence document and page divided by all emitted citations.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "reason": "Retrieval and answer generation were unavailable; no citation outputs were fabricated."
+    },
+    "citation_page_recall": {
+      "numerator": null,
+      "denominator": 3,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Labeled evidence document/page pairs cited divided by all labeled evidence pairs.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "reason": "Retrieval and answer generation were unavailable; no citation outputs were fabricated."
+    },
+    "extraction_provenance_page_accuracy": {
+      "numerator": 9,
+      "denominator": 9,
+      "value": 1.0,
+      "status": "measured",
+      "definition": "Supported extracted fields with the exact labeled source page divided by supported fields with labeled pages.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0
+    },
+    "conflict_precision": {
+      "numerator": 1,
+      "denominator": 1,
+      "value": 1.0,
+      "status": "measured",
+      "definition": "Detected labeled conflicts divided by explicitly predicted conflict cases.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0
+    },
+    "conflict_recall": {
+      "numerator": 1,
+      "denominator": 1,
+      "value": 1.0,
+      "status": "measured",
+      "definition": "Detected labeled conflicts divided by labeled true conflicts; omitted case predictions are reported separately.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0
+    }
+  },
+  "confusion_counts": {
+    "true_positive": 1,
+    "false_positive": 0,
+    "false_negative": 0,
+    "missing_predictions": 0
+  }
+}

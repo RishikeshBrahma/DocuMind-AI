@@ -21,6 +21,7 @@ class ResearchPaperSchema(BaseModel):
 class ClinicalTrialSchema(BaseModel):
     """Validation schema for clinical trial extractions."""
     title: str = Field(..., min_length=1)
+    entity: str | None = None
     trial_id: str | None = None
     phase: str | None = None
     sponsor: str | None = None
@@ -30,10 +31,23 @@ class ClinicalTrialSchema(BaseModel):
     enrollment: int | None = None
 
 
+class PatentSchema(BaseModel):
+    """Validation schema for patent extractions."""
+    title: str = Field(..., min_length=1)
+    patent_number: str | None = None
+    inventors: list[str] | None = None
+    assignee: str | None = None
+    filing_date: str | None = None
+    grant_date: str | None = None
+    abstract: str | None = None
+    claims: list[str] | None = None
+
+
 SCHEMA_MAP = {
     "default": ResearchPaperSchema,
     "research_paper": ResearchPaperSchema,
     "clinical_trial": ClinicalTrialSchema,
+    "patent": PatentSchema,
 }
 
 

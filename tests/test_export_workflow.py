@@ -1,0 +1,232 @@
+"""Tests for explicit conflict decisions and evidence-aware workbook exports."""
+import asyncio
+from io import BytesIO
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from openpyxl import load_workbook
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
+
+from app.api.routes import exports as export_routes
+from app.api.routes import validation as validation_routes
+from app.config import settings
+from app.database.models import AuditLog, Base, Document, Extraction
+from app.dependencies import get_db
+from app.export.excel_exporter import ExcelExporter
+
+
+@pytest.fixture
+def session_factory(tmp_path):
+    engine = create_async_engine(
+        f"sqlite+aiosqlite:///{tmp_path / 'workflow.sqlite'}", poolclass=NullPool
+    )
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+
+    async def setup():
+        async with engine.begin() as connection:
+            await connection.run_sync(Base.metadata.create_all)
+
+    asyncio.run(setup())
+    yield factory
+    asyncio.run(engine.dispose())
+
+
+@pytest.fixture
+def client(session_factory, tmp_path, monkeypatch):
+    async def override_db():
+        async with session_factory() as session:
+            try:
+                yield session
+                await session.commit()
+            except Exception:
+                await session.rollback()
+                raise
+
+    monkeypatch.setattr(settings, "EXPORT_DIR", tmp_path / "exports")
+    app = FastAPI()
+    app.include_router(validation_routes.router, prefix="/api/validation")
+    app.include_router(export_routes.router, prefix="/api/exports")
+    app.dependency_overrides[get_db] = override_db
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def add_same_entity_records(factory):
+    async def add():
+        async with factory() as session:
+            ids = []
+            for filename, authors, page, evidence in (
+                ("研究 one.pdf", ["Alice"], 2, "Alice authored the work."),
+                ("研究 two.pdf", ["Bob"], 4, "Bob authored the work."),
+            ):
+                document = Document(
+                    filename=filename, file_path="unused.pdf", status="completed", page_count=page,
+                    metadata_json={"pages": [{"page_number": page, "text": evidence}]},
+                )
+                session.add(document)
+                await session.flush()
+                extraction = Extraction(
+                    document_id=document.id, schema_type="research_paper",
+                    extracted_data={"title": "Shared Paper", "doi": "10.1000/shared", "authors": authors},
+                )
+                session.add(extraction)
+                await session.flush()
+                session.add(AuditLog(
+                    document_id=document.id, action="extraction_created", reviewer="anonymous",
+                    details={
+                        "extraction_id": extraction.id,
+                        "raw_data": extraction.extracted_data,
+                        "provenance": {"authors": {
+                            "raw_value": authors, "normalized_value": authors,
+                            "source_document_id": document.id, "source_filename": filename,
+                            "page_number": page, "evidence_snippet": evidence,
+                            "verification_status": "verified",
+                        }},
+                        "validation": {"valid": True, "errors": [], "quality_issues": []},
+                    },
+                ))
+                ids.append((document.id, extraction.id))
+            await session.commit()
+            return ids
+    return asyncio.run(add())
+
+
+def test_explicit_resolution_is_visible_and_does_not_overwrite_claims(client, session_factory):
+    (doc_a, _), (doc_b, _) = add_same_entity_records(session_factory)
+    response = client.post("/api/validation/conflicts", json=[doc_a, doc_b])
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["identity_ambiguities"] == []
+    conflict = next(item for item in payload["conflicts"] if item["field"] == "authors")
+    assert conflict["status"] == "unresolved"
+    assert conflict["claims"][0]["filename"] == "研究 one.pdf"
+    assert conflict["claims"][0]["page_number"] == 2
+    assert conflict["claims"][1]["verification_status"] == "verified"
+
+    resolved = client.post(
+        f"/api/validation/conflicts/{conflict['conflict_id']}/resolve",
+        json={"decision": "accept_claim", "selected_document_id": doc_a, "reviewer": "reviewer-1"},
+    )
+    assert resolved.status_code == 200
+    refreshed = client.post("/api/validation/conflicts", json=[doc_a, doc_b]).json()
+    resolved_conflict = next(item for item in refreshed["conflicts"] if item["field"] == "authors")
+    assert resolved_conflict["status"] == "resolved"
+    assert resolved_conflict["resolution"]["selected_document_id"] == doc_a
+
+    custom = client.post(
+        f"/api/validation/conflicts/{conflict['conflict_id']}/resolve",
+        json={"decision": "custom_value", "value": "Manual decision"},
+    )
+    assert custom.status_code == 200
+    assert custom.json()["resolution"]["resolution_evidence_status"] == "unverified"
+
+    exported = client.get(f"/api/exports/{doc_a}/excel")
+    assert exported.status_code == 200
+    workbook = load_workbook(BytesIO(exported.content))
+    assert workbook["Conflicts"].cell(2, 4).value == "resolved"
+    assert {workbook["Source Documents"].cell(row, 1).value for row in range(2, 4)} == {doc_a, doc_b}
+
+    async def read_originals():
+        async with session_factory() as session:
+            rows = (await session.execute(
+                __import__("sqlalchemy").select(Extraction).order_by(Extraction.document_id)
+            )).scalars().all()
+            return [row.extracted_data["authors"] for row in rows]
+    assert asyncio.run(read_originals()) == [["Alice"], ["Bob"]]
+
+
+def test_api_reports_same_title_with_conflicting_identifiers_as_ambiguous(client, session_factory):
+    async def add_ambiguous_pair():
+        async with session_factory() as session:
+            ids = []
+            for filename, trial_id in (("ambiguous-a.pdf", "TRIAL-A"), ("ambiguous-b.pdf", "TRIAL-B")):
+                document = Document(filename=filename, file_path=filename, status="completed", page_count=1)
+                session.add(document)
+                await session.flush()
+                values = {"title": "Repeated Trial Report", "trial_id": trial_id, "enrollment": 10}
+                extraction = Extraction(document_id=document.id, schema_type="clinical_trial", extracted_data=values)
+                session.add(extraction)
+                await session.flush()
+                session.add(AuditLog(
+                    document_id=document.id, action="extraction_created", reviewer="anonymous",
+                    details={"extraction_id": extraction.id, "raw_data": values, "provenance": {}, "validation": {}},
+                ))
+                ids.append(document.id)
+            await session.commit()
+            return ids
+
+    document_ids = asyncio.run(add_ambiguous_pair())
+    response = client.post("/api/validation/conflicts", json=document_ids)
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["conflicts"] == []
+    assert payload["ambiguous"] == 1
+    ambiguity = payload["identity_ambiguities"][0]
+    assert ambiguity["status"] == "ambiguous"
+    assert "stable identifiers disagree" in ambiguity["reason"]
+
+
+def test_workbook_sheets_export_original_reviewed_evidence_unicode_and_safe_values(tmp_path):
+    exporter = ExcelExporter(str(tmp_path))
+    extraction = SimpleNamespace(
+        id=7, document_id=3, review_status="edited",
+        extracted_data={"title": "Reviewed title", "publication_date": -12},
+    )
+    document = SimpleNamespace(id=3, filename="论文.pdf", status="completed", page_count=5)
+    context = {
+        "raw_extracted_data": {"title": "=HYPERLINK(\"https://bad\")", "publication_date": -12},
+        "provenance": {
+            "title": {"page_number": 5, "evidence_snippet": "原始标题", "verification_status": "verified",
+                      "reviewed_page_number": None, "reviewed_evidence_snippet": None,
+                      "reviewed_verification_status": "unverified"},
+            "publication_date": {"page_number": 2, "evidence_snippet": "-12", "verification_status": "verified"},
+        },
+        "validation": {"quality_issues": [{"field": "title", "issue_type": "review", "severity": "warning", "message": "Review needed"}]},
+    }
+    conflict = {"conflict_id": "c1", "entity_key": "doi:x", "field": "title", "status": "unresolved",
+                "claims": [{"document_id": 3, "filename": "论文.pdf", "value": "Original", "page_number": 5,
+                            "evidence_snippet": "原始标题", "verification_status": "verified"},
+                           {"document_id": 4, "filename": "other.pdf", "value": "Other", "page_number": 1,
+                            "evidence_snippet": "別のタイトル", "verification_status": "unverified"}]}
+    path = exporter.export(extraction, document=document, context=context, conflicts=[conflict],
+                           source_documents={3: document})
+    workbook = load_workbook(path, data_only=False)
+    assert workbook.sheetnames == ["Records", "Validation", "Conflicts", "Source Documents"]
+    records = workbook["Records"]
+    title_row = next(row for row in range(2, records.max_row + 1) if records.cell(row, 3).value == "title")
+    assert records.cell(title_row, 4).value.startswith("'=")
+    assert records.cell(title_row, 5).value == "Reviewed title"
+    assert records.cell(title_row, 6).value == 5
+    assert records.cell(title_row, 7).value == "原始标题"
+    assert records.cell(title_row, 8).value == "verified"
+    assert records.cell(title_row, 11).value == "unverified"
+    date_row = next(row for row in range(2, records.max_row + 1) if records.cell(row, 3).value == "publication_date")
+    assert records.cell(date_row, 4).value == -12
+    assert workbook["Validation"].cell(2, 6).value == "Review needed"
+    assert workbook["Conflicts"].cell(2, 4).value == "unresolved"
+    assert workbook["Conflicts"].cell(2, 20).value == "別のタイトル"
+    assert workbook["Source Documents"].cell(2, 2).value == "论文.pdf"
+    assert Path(path).name.startswith("extraction_3_")
+
+
+def test_empty_export_has_all_sheets_and_unique_non_overwriting_filenames(tmp_path):
+    exporter = ExcelExporter(str(tmp_path))
+    first = exporter.export_batch([])
+    second = exporter.export_batch([])
+    assert first != second
+    workbook = load_workbook(first)
+    assert workbook.sheetnames == ["Records", "Validation", "Conflicts", "Source Documents"]
+    assert workbook["Records"].max_row == 1
+    assert list(tmp_path.glob("*.xlsx")) == [Path(first), Path(second)] or set(tmp_path.glob("*.xlsx")) == {Path(first), Path(second)}
+
+
+def test_batch_api_returns_empty_workbook_when_no_ids_match(client):
+    response = client.get("/api/exports/batch/excel?document_ids=999")
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    assert "batch_extraction_" in response.headers["content-disposition"]

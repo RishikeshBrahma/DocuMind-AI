@@ -1,7 +1,87 @@
 {
-  "version": "1.0",
-  "description": "Ground truth data for evaluating DocuMind-AI extraction and retrieval accuracy.",
-  "documents": [],
-  "qa_pairs": [],
-  "extraction_ground_truth": []
+  "version": "1.2",
+  "dataset_status": "synthetic_manually_verified",
+  "description": "Fictional, locally generated test fixtures. These labels verify evaluation mechanics only and are not evidence of real-world application accuracy. No PDFs under data/ were opened or used.",
+  "documents": [
+    {
+      "document_key": "synthetic_cedar_a.pdf",
+      "source_pdf": "datasets/synthetic_cedar_a.pdf",
+      "extraction_fields": [
+        {"field": "title", "expected_value": "Synthetic Cedar Trial A", "page_number": 1, "evidence": "Synthetic Cedar Trial A"},
+        {"field": "enrollment", "expected_value": 40, "page_number": 1, "evidence": "| Enrollment | 40 |"},
+        {"field": "phase", "expected_value": null, "page_number": null, "evidence": null},
+        {"field": "results_summary", "expected_value": "Reported score change: +3 points", "page_number": 2, "evidence": "Reported score change: +3 points"}
+      ]
+    },
+    {
+      "document_key": "synthetic_cedar_b.pdf",
+      "source_pdf": "datasets/synthetic_cedar_b.pdf",
+      "extraction_fields": [
+        {"field": "title", "expected_value": "Synthetic Cedar Trial B", "page_number": 1, "evidence": "Synthetic Cedar Trial B"},
+        {"field": "enrollment", "expected_value": 44, "page_number": 1, "evidence": "| Enrollment | 44 |"},
+        {"field": "phase", "expected_value": null, "page_number": null, "evidence": null},
+        {"field": "results_summary", "expected_value": "Reported score change: +4 points", "page_number": 2, "evidence": "Reported score change: +4 points"}
+      ]
+    },
+    {
+      "document_key": "synthetic_birch.pdf",
+      "source_pdf": "datasets/synthetic_birch.pdf",
+      "extraction_fields": [
+        {"field": "title", "expected_value": "Synthetic Birch Trial", "page_number": 1, "evidence": "Synthetic Birch Trial"},
+        {"field": "enrollment", "expected_value": 44, "page_number": 1, "evidence": "| Enrollment | 44 |"},
+        {"field": "phase", "expected_value": null, "page_number": null, "evidence": null},
+        {"field": "results_summary", "expected_value": "Reported score change: +4 points", "page_number": 2, "evidence": "Reported score change: +4 points"}
+      ]
+    }
+  ],
+  "qa_pairs": [
+    {
+      "id": "cedar-enrollment-disagreement",
+      "document_keys": ["synthetic_cedar_a.pdf", "synthetic_cedar_b.pdf"],
+      "question": "What enrollment counts are reported for Cedar Trial?",
+      "expected_answer": "The two synthetic source documents disagree: Cedar Trial A reports 40 and Cedar Trial B reports 44.",
+      "expected_evidence": [
+        {"document_key": "synthetic_cedar_a.pdf", "page_number": 1, "passage": "| Enrollment | 40 |"},
+        {"document_key": "synthetic_cedar_b.pdf", "page_number": 1, "passage": "| Enrollment | 44 |"}
+      ]
+    },
+    {
+      "id": "cedar-a-score-change",
+      "document_keys": ["synthetic_cedar_a.pdf"],
+      "question": "What score change does Cedar Trial A report?",
+      "expected_answer": "Cedar Trial A reports a score change of +3 points.",
+      "expected_evidence": [
+        {"document_key": "synthetic_cedar_a.pdf", "page_number": 2, "passage": "Reported score change: +3 points"}
+      ]
+    },
+    {
+      "id": "unsupported-biomarker-question",
+      "document_keys": ["synthetic_cedar_a.pdf"],
+      "question": "What biomarker did Cedar Trial A measure?",
+      "expected_answer": "The available synthetic document does not establish a biomarker measurement.",
+      "expected_evidence": []
+    }
+  ],
+  "conflict_cases": [
+    {
+      "id": "same-entity-enrollment-conflict",
+      "entity_key": "Cedar Trial",
+      "field": "enrollment",
+      "expected_conflict": true,
+      "claims": [
+        {"document_key": "synthetic_cedar_a.pdf", "value": 40, "page_number": 1, "evidence": "| Enrollment | 40 |"},
+        {"document_key": "synthetic_cedar_b.pdf", "value": 44, "page_number": 1, "evidence": "| Enrollment | 44 |"}
+      ]
+    },
+    {
+      "id": "different-entity-enrollment-nonconflict",
+      "entity_key": "different entities: Cedar Trial and Birch Trial",
+      "field": "enrollment",
+      "expected_conflict": false,
+      "claims": [
+        {"document_key": "synthetic_cedar_a.pdf", "value": 40, "page_number": 1, "evidence": "| Enrollment | 40 |"},
+        {"document_key": "synthetic_birch.pdf", "value": 44, "page_number": 1, "evidence": "| Enrollment | 44 |"}
+      ]
+    }
+  ]
 }

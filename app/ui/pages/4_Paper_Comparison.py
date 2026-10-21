@@ -17,8 +17,8 @@ doc_ids_input = st.text_input(
 
 aspects = st.multiselect(
     "Comparison Aspects",
-    ["methodology", "results", "conclusions", "limitations", "sample_size", "findings"],
-    default=["methodology", "results", "conclusions"],
+    ["methods", "datasets", "reported_results", "limitations", "conclusions", "sample_size", "findings"],
+    default=["methods", "datasets", "reported_results", "limitations"],
 )
 
 if st.button("Compare Papers", type="primary"):
@@ -44,6 +44,15 @@ if st.button("Compare Papers", type="primary"):
                         st.subheader("Aspect-by-Aspect Comparison")
                         for aspect in data.get("aspects", []):
                             with st.expander(f"📌 {aspect.get('aspect', 'Unknown')}"):
+                                st.markdown("**Per-paper findings:**")
+                                for doc_id, claim in aspect.get("summaries", {}).items():
+                                    st.write(f"**Document {doc_id}:** {claim}")
+                                    for cite in aspect.get("claim_citations", {}).get(str(doc_id), []):
+                                        st.caption(
+                                            f"{cite.get('document_name', 'Document ' + str(doc_id))}, "
+                                            f"Page {cite.get('page_number', '?')} · "
+                                            f"{cite.get('text_snippet', '')}"
+                                        )
                                 st.markdown("**Similarities:**")
                                 for s in aspect.get("similarities", []):
                                     st.write(f"  • {s}")
@@ -52,5 +61,5 @@ if st.button("Compare Papers", type="primary"):
                                     st.write(f"  • {d}")
                     else:
                         st.error(f"Comparison failed: {response.text}")
-                except requests.ConnectionError:
+                except requests.RequestException:
                     st.error("Cannot connect to API.")

@@ -1,0 +1,121 @@
+{
+  "citations": {},
+  "component_status": {
+    "citations": {
+      "available": false,
+      "reason": "Retrieval and answer generation were unavailable; no citation outputs were fabricated."
+    },
+    "conflicts": {
+      "available": true,
+      "method": "App ConflictDetector on values decoded from parsed synthetic PDF text/tables."
+    },
+    "extractions": {
+      "available": false,
+      "reason": "Groq API key is not configured; no provider call was made."
+    },
+    "provenance": {
+      "available": true,
+      "method": "App PDFParser + TableExtractor + build_provenance; deterministic fixture-value adapter."
+    },
+    "retrieval": {
+      "available": false,
+      "reason": "Configured Sentence Transformers model is not available locally; no model download was attempted."
+    }
+  },
+  "conflicts": {
+    "different-entity-enrollment-nonconflict": false,
+    "same-entity-enrollment-conflict": true
+  },
+  "extractions": {},
+  "provenance": {
+    "synthetic_birch.pdf": {
+      "enrollment": {
+        "page_number": 1,
+        "verification_status": "verified"
+      },
+      "entity": {
+        "page_number": 1,
+        "verification_status": "verified"
+      },
+      "phase": {
+        "page_number": null,
+        "verification_status": "not_found"
+      },
+      "results_summary": {
+        "page_number": 2,
+        "verification_status": "verified"
+      },
+      "title": {
+        "page_number": 1,
+        "verification_status": "verified"
+      },
+      "trial_id": {
+        "page_number": 1,
+        "verification_status": "verified"
+      }
+    },
+    "synthetic_cedar_a.pdf": {
+      "enrollment": {
+        "page_number": 1,
+        "verification_status": "verified"
+      },
+      "entity": {
+        "page_number": 1,
+        "verification_status": "verified"
+      },
+      "phase": {
+        "page_number": null,
+        "verification_status": "not_found"
+      },
+      "results_summary": {
+        "page_number": 2,
+        "verification_status": "verified"
+      },
+      "title": {
+        "page_number": 1,
+        "verification_status": "verified"
+      },
+      "trial_id": {
+        "page_number": 1,
+        "verification_status": "verified"
+      }
+    },
+    "synthetic_cedar_b.pdf": {
+      "enrollment": {
+        "page_number": 1,
+        "verification_status": "verified"
+      },
+      "entity": {
+        "page_number": 1,
+        "verification_status": "verified"
+      },
+      "phase": {
+        "page_number": null,
+        "verification_status": "not_found"
+      },
+      "results_summary": {
+        "page_number": 2,
+        "verification_status": "verified"
+      },
+      "title": {
+        "page_number": 1,
+        "verification_status": "verified"
+      },
+      "trial_id": {
+        "page_number": 1,
+        "verification_status": "verified"
+      }
+    }
+  },
+  "retrieval": {},
+  "run_metadata": {
+    "generator": "evaluation.generate_synthetic_predictions",
+    "kind": "synthetic_deterministic_component_run",
+    "scope": "Component-level deterministic output. Does not measure Groq extraction or model-backed retrieval.",
+    "sources": [
+      "synthetic_birch.pdf",
+      "synthetic_cedar_a.pdf",
+      "synthetic_cedar_b.pdf"
+    ]
+  }
+}

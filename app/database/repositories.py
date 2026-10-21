@@ -2,7 +2,7 @@
 from typing import Any
 from datetime import datetime
 
-from sqlalchemy import select, delete
+from sqlalchemy import select, update, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from loguru import logger
 
@@ -55,6 +55,45 @@ class DocumentRepository:
             doc.updated_at = datetime.utcnow()
             await self.db.flush()
 
+    async def claim_processing(self, document_id: int) -> bool:
+        """Atomically claim an uploaded or failed document for processing."""
+        result = await self.db.execute(
+            update(Document)
+            .where(
+                Document.id == document_id,
+                Document.status.in_(["uploaded", "failed"]),
+            )
+            .values(status="processing", progress=0.05)
+        )
+        await self.db.flush()
+        return result.rowcount == 1
+
+    async def save_processing_result(
+        self,
+        document: Document,
+        *,
+        pages: list[dict],
+        processed_text: str,
+        page_count: int,
+        pdf_metadata: dict,
+        errors: list[str],
+    ) -> None:
+        """Persist page-aware processing output using existing document columns."""
+        metadata = dict(document.metadata_json or {})
+        metadata["pdf_metadata"] = pdf_metadata
+        metadata["pages"] = pages
+        metadata["processing"] = {
+            "status": "failed" if errors else "completed",
+            "errors": errors,
+        }
+        document.metadata_json = metadata
+        document.processed_text = processed_text
+        document.page_count = page_count
+        document.status = "failed" if errors else "completed"
+        document.progress = 0.0 if errors else 1.0
+        document.updated_at = datetime.utcnow()
+        await self.db.flush()
+
     async def delete_document(self, document_id: int) -> bool:
         """Delete a document."""
         doc = await self.get_document(document_id)
@@ -103,6 +142,37 @@ class ExtractionRepository:
             .limit(1)
         )
         return result.scalar_one_or_none()
+
+    async def get_latest_extractions(self, document_ids: list[int] | None = None) -> list[Extraction]:
+        """Return the latest extraction for each document, optionally restricted by ID."""
+        latest_ids = select(func.max(Extraction.id).label("latest_id")).group_by(Extraction.document_id)
+        if document_ids is not None:
+            if not document_ids:
+                return []
+            latest_ids = latest_ids.where(Extraction.document_id.in_(document_ids))
+        result = await self.db.execute(
+            select(Extraction).where(Extraction.id.in_(latest_ids)).order_by(Extraction.document_id)
+        )
+        return list(result.scalars().all())
+
+    async def get_extraction_context(self, extraction_id: int, document_id: int) -> dict:
+        """Load extraction provenance/validation from its associated audit entry."""
+        result = await self.db.execute(
+            select(AuditLog).where(AuditLog.document_id == document_id)
+            .order_by(AuditLog.created_at.asc())
+        )
+        context = {}
+        for log in result.scalars().all():
+            details = log.details or {}
+            if details.get("extraction_id") == extraction_id:
+                if log.action == "extraction_created":
+                    context = {"raw_extracted_data": details.get("raw_data", {}),
+                               "provenance": details.get("provenance", {}),
+                               "validation": details.get("validation", {})}
+                elif log.action == "edited" and "provenance" in details:
+                    context["provenance"] = details["provenance"]
+                    context["validation"] = details.get("validation", context.get("validation", {}))
+        return context
 
     async def update_review_status(
         self, extraction_id: int, status: str
@@ -170,3 +240,17 @@ class AuditRepository:
             }
             for log in logs
         ]
+
+    async def get_conflict_resolutions(self) -> dict[str, dict]:
+        """Return the most recent explicit decision for every conflict ID."""
+        result = await self.db.execute(
+            select(AuditLog).where(AuditLog.action == "conflict_resolved")
+            .order_by(AuditLog.created_at.asc())
+        )
+        resolutions = {}
+        for log in result.scalars().all():
+            details = log.details or {}
+            conflict_id = details.get("conflict_id")
+            if conflict_id:
+                resolutions[conflict_id] = details
+        return resolutions

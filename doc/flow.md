@@ -1,6 +1,6 @@
 # Runtime flows
 
-This describes the intended end-to-end behavior and marks gaps where the current implementation is only a scaffold. See `report_audit.md` for concrete module status.
+This describes the implemented upload-processing flow and the intended downstream behavior. See `report_audit.md` for current gaps.
 
 ## Document processing
 
@@ -14,7 +14,7 @@ flowchart TD
   E --> G[Extract tables with page references]
   F --> G
   G --> H[Normalize page blocks without losing provenance]
-  H --> I[Persist processed text, metadata and chunks]
+  H --> I[Persist page records, tables and processed text]
   I --> J[Select task schema and relevant evidence]
   J --> K[LLM structured extraction]
   K --> L[Parse JSON and validate schema/rules]
@@ -27,7 +27,7 @@ flowchart TD
   Q --> R
 ```
 
-Intended state progression: `uploaded -> processing -> review_required | complete | failed`. Keep failure explicit and preserve an actionable error. The current repository does not yet provide one orchestrator that performs this entire path.
+State progression: `uploaded -> processing -> completed | failed`. Upload processing runs synchronously before the upload response returns. Page records, tables, per-page extraction method, and errors are stored in document `metadata_json`; `processed_text` contains page markers and page-associated table text for existing extraction consumers. Ingestion does not call Groq. Extraction runs separately after processing.
 
 ## Research question answering
 

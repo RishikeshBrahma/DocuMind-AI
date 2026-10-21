@@ -18,8 +18,15 @@ if uploaded_file is not None:
                 files = {"file": (uploaded_file.name, uploaded_file.getvalue(), "application/pdf")}
                 response = requests.post(f"{API_BASE}/documents/upload", files=files)
                 if response.status_code == 200:
-                    st.success(f"✅ Uploaded: {uploaded_file.name}")
-                    st.json(response.json())
+                    result = response.json()
+                    if result.get("status") == "completed":
+                        st.success(f"✅ Uploaded and processed: {uploaded_file.name}")
+                    else:
+                        st.error(
+                            f"Uploaded, but processing status is '{result.get('status', 'unknown')}': "
+                            f"{result.get('processing_error') or 'See document status for details.'}"
+                        )
+                    st.json(result)
                 else:
                     st.error(f"Upload failed: {response.text}")
             except requests.ConnectionError:

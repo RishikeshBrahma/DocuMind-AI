@@ -9,8 +9,9 @@ from app.config import settings
 class EmbeddingModel:
     """Generate embeddings using Sentence Transformers."""
 
-    def __init__(self, model_name: str | None = None):
+    def __init__(self, model_name: str | None = None, *, local_files_only: bool = False):
         self.model_name = model_name or settings.EMBEDDING_MODEL
+        self.local_files_only = local_files_only
         self._model = None
 
     @property
@@ -18,7 +19,9 @@ class EmbeddingModel:
         """Lazy-load the embedding model."""
         if self._model is None:
             logger.info(f"Loading embedding model: {self.model_name}")
-            self._model = SentenceTransformer(self.model_name)
+            self._model = SentenceTransformer(
+                self.model_name, local_files_only=self.local_files_only
+            )
         return self._model
 
     def embed(self, texts: list[str]) -> np.ndarray:

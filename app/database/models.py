@@ -29,6 +29,13 @@ class Document(Base):
     extractions = relationship("Extraction", back_populates="document", cascade="all, delete-orphan")
     audit_logs = relationship("AuditLog", back_populates="document", cascade="all, delete-orphan")
 
+    @property
+    def processing_error(self) -> str | None:
+        """Return the first stored processing error for API responses."""
+        processing = (self.metadata_json or {}).get("processing", {})
+        errors = processing.get("errors", [])
+        return errors[0] if errors else None
+
 
 class Extraction(Base):
     """Extracted data from a document."""

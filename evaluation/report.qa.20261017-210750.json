@@ -1,0 +1,112 @@
+{
+  "ground_truth_version": "1.2",
+  "dataset_status": "synthetic_manually_verified",
+  "counts": {
+    "documents": 3,
+    "qa_pairs": 3,
+    "conflict_cases": 2
+  },
+  "metrics": {
+    "answer_exact_match": {
+      "numerator": 0,
+      "denominator": 3,
+      "value": 0.0,
+      "status": "measured",
+      "definition": "Exact answer equality after whitespace and case normalization; this is not semantic grading.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 3,
+      "invalid_predictions": 0
+    },
+    "structured_field_accuracy": {
+      "numerator": null,
+      "denominator": 12,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Exact normalized equality across labeled fields; absent field outputs count as missing, not incorrect values.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0,
+      "reason": "This QA evaluation did not execute this component."
+    },
+    "missing_field_behavior": {
+      "numerator": null,
+      "denominator": 3,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Expected-null fields explicitly predicted as null divided by labeled expected-null fields.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0,
+      "reason": "This QA evaluation did not execute this component."
+    },
+    "retrieval_recall_at_k": {
+      "numerator": 3,
+      "denominator": 3,
+      "value": 1.0,
+      "status": "measured",
+      "definition": "Distinct expected evidence (document_key, page_number) pairs in the first 5 retrieved results divided by labeled evidence pairs.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0
+    },
+    "citation_page_correctness": {
+      "numerator": 1,
+      "denominator": 1,
+      "value": 1.0,
+      "status": "measured",
+      "definition": "Emitted citations matching a labeled evidence document and page divided by all emitted citations.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0
+    },
+    "citation_page_recall": {
+      "numerator": 1,
+      "denominator": 3,
+      "value": 0.3333333333333333,
+      "status": "measured",
+      "definition": "Labeled evidence document/page pairs cited divided by all labeled evidence pairs.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 2,
+      "invalid_predictions": 0
+    },
+    "extraction_provenance_page_accuracy": {
+      "numerator": null,
+      "denominator": 9,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Supported extracted fields with the exact labeled source page divided by supported fields with labeled pages.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0,
+      "reason": "This QA evaluation did not execute this component."
+    },
+    "conflict_precision": {
+      "numerator": null,
+      "denominator": 0,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Detected labeled conflicts divided by explicitly predicted conflict cases.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0,
+      "reason": "This QA evaluation did not execute this component."
+    },
+    "conflict_recall": {
+      "numerator": null,
+      "denominator": 1,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Detected labeled conflicts divided by labeled true conflicts; omitted case predictions are reported separately.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0,
+      "reason": "This QA evaluation did not execute this component."
+    }
+  },
+  "confusion_counts": {
+    "true_positive": 0,
+    "false_positive": 0,
+    "false_negative": 0,
+    "missing_predictions": 2
+  }
+}

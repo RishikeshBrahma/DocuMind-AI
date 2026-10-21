@@ -1,5 +1,6 @@
 """Page-aware text chunking for RAG."""
 from loguru import logger
+import hashlib
 
 
 class TextChunker:
@@ -14,7 +15,8 @@ class TextChunker:
         self.chunk_overlap = chunk_overlap
 
     def chunk_pages(
-        self, pages: dict[int, str], document_id: int = 0
+        self, pages: dict[int, str], document_id: int = 0,
+        filename: str = "", source_type: str = "text",
     ) -> list[dict]:
         """Split page text into overlapping chunks.
 
@@ -29,14 +31,22 @@ class TextChunker:
         for page_num, text in pages.items():
             page_chunks = self._split_text(text)
             for idx, chunk_text in enumerate(page_chunks):
+                identity = f"{document_id}:{page_num}:{source_type}:{idx}:{chunk_text}"
+                chunk_id = hashlib.sha256(identity.encode("utf-8")).hexdigest()
                 chunks.append({
                     "text": chunk_text,
                     "document_id": document_id,
+                    "filename": filename,
                     "page_number": page_num,
+                    "source_type": source_type,
+                    "chunk_id": chunk_id,
                     "chunk_index": idx,
                     "metadata": {
                         "source_page": page_num,
                         "document_id": document_id,
+                        "filename": filename,
+                        "source_type": source_type,
+                        "chunk_id": chunk_id,
                     },
                 })
 

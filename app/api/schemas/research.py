@@ -9,13 +9,20 @@ class Citation(BaseModel):
     page_number: int
     text_snippet: str
     relevance_score: float
+    source_id: str | None = None
 
 
 class QuestionRequest(BaseModel):
     """Request schema for asking a question."""
     question: str = Field(..., description="The question to answer")
     document_ids: list[int] | None = Field(default=None, description="Limit to specific documents")
-    top_k: int = Field(default=5, description="Number of passages to retrieve")
+    top_k: int = Field(default=5, ge=1, le=20, description="Number of passages to retrieve")
+
+
+class IndexResponse(BaseModel):
+    document_count: int
+    chunk_count: int
+    rebuilt: bool
 
 
 class QuestionResponse(BaseModel):
@@ -41,6 +48,7 @@ class ComparisonAspect(BaseModel):
     summaries: dict[int, str]  # document_id -> summary
     similarities: list[str]
     differences: list[str]
+    claim_citations: dict[str, list[Citation]] = Field(default_factory=dict)
 
 
 class ComparisonResponse(BaseModel):

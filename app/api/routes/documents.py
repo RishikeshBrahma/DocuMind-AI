@@ -1,4 +1,7 @@
 """Document upload and status endpoints."""
+from pathlib import Path
+from uuid import uuid4
+
 from fastapi import APIRouter, File, UploadFile, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from loguru import logger
@@ -11,6 +14,7 @@ from app.api.schemas.document import (
 )
 from app.database.repositories import DocumentRepository
 from app.config import settings
+from app.services.document_processor import document_processor
 
 router = APIRouter()
 
@@ -20,22 +24,32 @@ async def upload_document(
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
 ):
-    """Upload a PDF document for processing."""
-    if not file.filename.endswith(".pdf"):
+    """Store and synchronously process a PDF without invoking the LLM."""
+    filename = Path((file.filename or "").replace("\\", "/")).name
+    if not filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are accepted.")
 
     content = await file.read()
-    save_path = settings.UPLOAD_DIR / file.filename
+    if b"%PDF-" not in content[:1024]:
+        raise HTTPException(status_code=400, detail="The uploaded file is not a valid PDF.")
+
+    save_path = settings.UPLOAD_DIR / f"{uuid4().hex}.pdf"
     save_path.parent.mkdir(parents=True, exist_ok=True)
     save_path.write_bytes(content)
 
     repo = DocumentRepository(db)
-    document = await repo.create_document(
-        filename=file.filename,
-        file_path=str(save_path),
-        file_size=len(content),
-    )
-    logger.info(f"Document uploaded: {file.filename}")
+    try:
+        document = await repo.create_document(
+            filename=filename,
+            file_path=str(save_path.resolve()),
+            file_size=len(content),
+        )
+    except Exception:
+        save_path.unlink(missing_ok=True)
+        raise
+
+    document = await document_processor.process_document(db, document.id)
+    logger.info("Document uploaded and processed: {}", document.id)
     return document
 
 
@@ -74,6 +88,7 @@ async def get_document_status(
         document_id=document_id,
         status=document.status,
         progress=document.progress,
+        processing_error=document.processing_error,
     )
 
 

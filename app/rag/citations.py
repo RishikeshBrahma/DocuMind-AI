@@ -22,7 +22,7 @@ class CitationExtractor:
         seen = set()
 
         # Match patterns like [Doc 1, Page 3] or [Document 1, Page 3]
-        pattern = r"\[Doc(?:ument)?\s*(\d+),\s*Page\s*(\d+)\]"
+        pattern = r"\[?\(?\s*Doc(?:ument)?\s*(\d+)\s*,?\s*Page\s*(\d+)\s*\]?\)?"
         matches = re.finditer(pattern, answer, re.IGNORECASE)
 
         for match in matches:
@@ -30,13 +30,15 @@ class CitationExtractor:
             page_num = int(match.group(2))
             key = (doc_id, page_num)
 
-            if key not in seen:
+            if key not in seen and key in {
+                (p.get("document_id"), p.get("page_number")) for p in passages
+            }:
                 seen.add(key)
                 # Find matching passage
                 snippet = self._find_passage_snippet(passages, doc_id, page_num)
                 citations.append({
                     "document_id": doc_id,
-                    "document_name": f"Document {doc_id}",
+                    "document_name": self._find_passage(passages, doc_id, page_num).get("filename") or f"Document {doc_id}",
                     "page_number": page_num,
                     "text_snippet": snippet,
                     "relevance_score": self._get_passage_score(
@@ -44,22 +46,27 @@ class CitationExtractor:
                     ),
                 })
 
-        # Also add top passages that may not be explicitly cited
-        for passage in passages[:3]:
-            p_doc = passage.get("document_id")
-            p_page = passage.get("page_number")
-            if (p_doc, p_page) not in seen:
-                seen.add((p_doc, p_page))
-                citations.append({
-                    "document_id": p_doc,
-                    "document_name": f"Document {p_doc}",
-                    "page_number": p_page,
-                    "text_snippet": passage.get("text", "")[:200],
-                    "relevance_score": passage.get("score", 0.0),
-                })
-
         logger.info(f"Extracted {len(citations)} citations")
         return citations
+
+    @staticmethod
+    def _find_passage(passages: list[dict], doc_id: int, page_num: int) -> dict:
+        return next((p for p in passages if p.get("document_id") == doc_id
+                     and p.get("page_number") == page_num), {})
+
+    def remove_unretrieved_references(self, answer: str, passages: list[dict]) -> str:
+        """Remove model citation markers that do not map to retrieved page evidence."""
+        available = {(p.get("document_id"), p.get("page_number")) for p in passages}
+        pattern = r"[\[【]\s*Doc(?:ument)?\s*(\d+)\s*,?\s*Page\s*(\d+)\s*[\]】]"
+
+        def replace(match):
+            key = (int(match.group(1)), int(match.group(2)))
+            if key not in available:
+                return ""
+            source = self._find_passage(passages, *key)
+            return f"[{source.get('filename') or 'Document ' + str(key[0])}, Page {key[1]}]"
+
+        return re.sub(pattern, replace, answer, flags=re.IGNORECASE)
 
     def _find_passage_snippet(
         self, passages: list[dict], doc_id: int, page_num: int

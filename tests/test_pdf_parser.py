@@ -15,7 +15,7 @@ class TestPDFParser:
             parser.extract_text("nonexistent.pdf")
 
     @patch("app.ingestion.pdf_parser.fitz.open")
-    def test_extract_text_success(self, mock_open):
+    def test_extract_text_success(self, mock_open, tmp_path):
         """Test successful text extraction."""
         mock_doc = MagicMock()
         mock_page = MagicMock()
@@ -24,11 +24,13 @@ class TestPDFParser:
         mock_doc.__iter__ = lambda self: iter([mock_page])
         mock_doc.__getitem__ = lambda self, idx: mock_page
         mock_open.return_value = mock_doc
+        source = tmp_path / "test.pdf"
+        source.touch()
 
         parser = PDFParser()
-        # Would need actual file for full test
-        # pages = parser.extract_text("test.pdf")
-        # assert 1 in pages
+        pages = parser.extract_text(str(source))
+        assert pages == {1: "Sample text content"}
+        mock_open.assert_called_once_with(str(source))
 
     @patch("app.ingestion.pdf_parser.fitz.open")
     def test_extract_metadata(self, mock_open):
