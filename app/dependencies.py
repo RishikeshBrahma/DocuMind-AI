@@ -4,6 +4,7 @@ from functools import lru_cache
 from app.config import Settings, settings
 from app.database.session import get_session
 from app.ai.groq_client import GroqClient
+from app.rag.embeddings import EmbeddingModel
 from app.rag.vector_store import VectorStore
 
 
@@ -24,6 +25,15 @@ def get_groq_client() -> GroqClient:
     return GroqClient(api_key=settings.GROQ_API_KEY, model=settings.GROQ_MODEL)
 
 
+@lru_cache(maxsize=1)
+def get_embedding_model() -> EmbeddingModel:
+    """Reuse the process-local embedding model across research requests."""
+    return EmbeddingModel()
+
+
 def get_vector_store() -> VectorStore:
     """Get vector store instance."""
-    return VectorStore(index_dir=str(settings.VECTOR_INDEX_DIR))
+    return VectorStore(
+        index_dir=str(settings.VECTOR_INDEX_DIR),
+        embedding_model=get_embedding_model(),
+    )

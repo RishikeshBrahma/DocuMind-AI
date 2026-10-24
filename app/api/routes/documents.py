@@ -1,5 +1,7 @@
 """Document upload and status endpoints."""
 from pathlib import Path
+import json
+import time
 from uuid import uuid4
 
 from fastapi import APIRouter, File, UploadFile, Depends, HTTPException
@@ -15,6 +17,7 @@ from app.api.schemas.document import (
 from app.database.repositories import DocumentRepository
 from app.config import settings
 from app.services.document_processor import document_processor
+from app.observability import get_request_id
 
 router = APIRouter()
 
@@ -38,6 +41,7 @@ async def upload_document(
     save_path.write_bytes(content)
 
     repo = DocumentRepository(db)
+    persistence_started = time.perf_counter()
     try:
         document = await repo.create_document(
             filename=filename,
@@ -47,6 +51,12 @@ async def upload_document(
     except Exception:
         save_path.unlink(missing_ok=True)
         raise
+    logger.info(json.dumps({
+        "event": "document_stage", "document_id": document.id,
+        "stage": "database_record_creation",
+        "request_id": get_request_id(),
+        "latency_ms": round((time.perf_counter() - persistence_started) * 1000, 2),
+    }, sort_keys=True, separators=(",", ":")))
 
     document = await document_processor.process_document(db, document.id)
     logger.info("Document uploaded and processed: {}", document.id)

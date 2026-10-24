@@ -64,3 +64,18 @@ class AuditLog(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     document = relationship("Document", back_populates="audit_logs")
+
+
+class IndexBuildJob(Base):
+    """Durable status for a background index build, without storing document text."""
+    __tablename__ = "index_build_jobs"
+
+    id = Column(String(32), primary_key=True)
+    catalog_hash = Column(String(64), nullable=False, index=True)
+    status = Column(String(20), nullable=False, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    started_at = Column(DateTime, nullable=True)
+    finished_at = Column(DateTime, nullable=True)
+    document_count = Column(Integer, nullable=True)
+    chunk_count = Column(Integer, nullable=True)
+    error_type = Column(String(100), nullable=True)

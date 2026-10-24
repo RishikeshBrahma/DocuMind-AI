@@ -5,6 +5,7 @@ or a network service. Missing prediction files are reported as unavailable.
 """
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -182,6 +183,24 @@ def _invalid_evidence_row(row: Any) -> bool:
     )
 
 
+def _valid_evidence_metadata(row: Any, *, ranked: bool) -> bool:
+    """Check fields needed to trace an evidence row through the QA pipeline."""
+    if not _valid_evidence_reference(row):
+        return False
+    if row.get("source_type") not in {"text", "table"}:
+        return False
+    if not isinstance(row.get("chunk_id"), str) or not row["chunk_id"].strip():
+        return False
+    if not ranked:
+        return True
+    score = row.get("score")
+    return (
+        type(row.get("rank")) is int and row["rank"] >= 1
+        and isinstance(score, (int, float)) and not isinstance(score, bool)
+        and math.isfinite(score)
+    )
+
+
 def _is_table_evidence(passage: str) -> bool:
     """Recognize explicit markdown table-cell labels in the current benchmark."""
     return passage.count("|") >= 2
@@ -296,6 +315,10 @@ def evaluate(ground_truth: dict, predictions: dict | None = None, k: int = 5) ->
     qa_context_table_missing = qa_context_table_wrong = qa_context_table_invalid = 0
     citation_total = citation_correct = citation_missing = citation_wrong = 0
     citation_invalid = citation_recall_hits = citation_recall_total = citation_recall_wrong = 0
+    retrieval_metadata_total = retrieval_metadata_valid = retrieval_metadata_invalid = 0
+    qa_context_metadata_total = qa_context_metadata_valid = qa_context_metadata_invalid = 0
+    retrieval_scope_total = retrieval_scope_violations = 0
+    qa_context_scope_total = qa_context_scope_violations = 0
     for qa in ground_truth["qa_pairs"]:
         qa_id = qa["id"]
         answer_total += 1
@@ -323,8 +346,19 @@ def evaluate(ground_truth: dict, predictions: dict | None = None, k: int = 5) ->
         raw_retrieval_rows = retrieval_predictions.get(qa_id, [])
         if qa_id in retrieval_predictions and not isinstance(raw_retrieval_rows, list):
             retrieval_invalid += 1
+            retrieval_metadata_total += 1
+            retrieval_metadata_invalid += 1
             raw_retrieval_rows = []
         for row in raw_retrieval_rows:
+            retrieval_metadata_total += 1
+            if _valid_evidence_metadata(row, ranked=True):
+                retrieval_metadata_valid += 1
+            else:
+                retrieval_metadata_invalid += 1
+            retrieval_scope_total += 1
+            if isinstance(row, dict) and isinstance(row.get("document_key"), str):
+                if row["document_key"] not in qa["document_keys"]:
+                    retrieval_scope_violations += 1
             if (not isinstance(row, dict)
                     or not isinstance(row.get("document_key"), str)
                     or type(row.get("page_number")) is not int
@@ -371,12 +405,24 @@ def evaluate(ground_truth: dict, predictions: dict | None = None, k: int = 5) ->
             else:
                 context_rows = qa_evidence_predictions[qa_id]
                 if not isinstance(context_rows, list):
+                    qa_context_metadata_total += 1
+                    qa_context_metadata_invalid += 1
+                    qa_context_scope_total += 1
                     qa_context_evidence_invalid += 1
                     qa_context_table_invalid += 1
                     qa_context_evidence_wrong += len(expected_evidence)
                     qa_context_table_wrong += len(expected_table_evidence)
                 else:
                     for row in context_rows:
+                        qa_context_metadata_total += 1
+                        if _valid_evidence_metadata(row, ranked=False):
+                            qa_context_metadata_valid += 1
+                        else:
+                            qa_context_metadata_invalid += 1
+                        qa_context_scope_total += 1
+                        if isinstance(row, dict) and isinstance(row.get("document_key"), str):
+                            if row["document_key"] not in qa["document_keys"]:
+                                qa_context_scope_violations += 1
                         if _invalid_evidence_row(row):
                             qa_context_evidence_invalid += 1
                             if isinstance(row, dict) and row.get("source_type") == "table":
@@ -508,6 +554,32 @@ def evaluate(ground_truth: dict, predictions: dict | None = None, k: int = 5) ->
             missing_predictions=qa_context_table_missing if qa_context_available else 0,
             incorrect_predictions=qa_context_table_wrong if qa_context_available else 0,
             invalid_predictions=qa_context_table_invalid if qa_context_available else 0,
+            reason=qa_context_reason),
+        "retrieval_evidence_metadata_validity": _metric(
+            retrieval_metadata_valid, retrieval_metadata_total,
+            "Ranked evidence rows with valid document/page, source type, chunk ID, rank, and finite score metadata.",
+            available=retrieval_available and "retrieval" in predictions,
+            incorrect_predictions=retrieval_metadata_invalid,
+            invalid_predictions=retrieval_metadata_invalid,
+            reason=component_reason("retrieval")),
+        "qa_context_evidence_metadata_validity": _metric(
+            qa_context_metadata_valid, qa_context_metadata_total,
+            "Expanded QA-context rows with valid document/page, source type, and chunk ID metadata; rank and score are not required after expansion.",
+            available=qa_context_available,
+            incorrect_predictions=qa_context_metadata_invalid,
+            invalid_predictions=qa_context_metadata_invalid,
+            reason=qa_context_reason),
+        "retrieval_document_scope_violations": _metric(
+            retrieval_scope_violations, retrieval_scope_total,
+            "Ranked evidence rows whose document key is outside the question's selected document_keys; lower is better.",
+            available=retrieval_available and "retrieval" in predictions,
+            incorrect_predictions=retrieval_scope_violations,
+            reason=component_reason("retrieval")),
+        "qa_context_document_scope_violations": _metric(
+            qa_context_scope_violations, qa_context_scope_total,
+            "Expanded QA-context rows whose document key is outside the question's selected document_keys; lower is better.",
+            available=qa_context_available,
+            incorrect_predictions=qa_context_scope_violations,
             reason=qa_context_reason),
         "citation_page_correctness": _metric(citation_correct, citation_total,
             "Emitted citations matching a labeled evidence document and page divided by all emitted citations.",

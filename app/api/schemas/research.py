@@ -17,6 +17,9 @@ class QuestionRequest(BaseModel):
     question: str = Field(..., description="The question to answer")
     document_ids: list[int] | None = Field(default=None, description="Limit to specific documents")
     top_k: int = Field(default=5, ge=1, le=20, description="Number of passages to retrieve")
+    conversation_history: list[dict[str, str]] | None = Field(
+        default=None, description="Prior conversation messages [{'role': 'user'|'assistant', 'content': '...'}]"
+    )
 
 
 class IndexResponse(BaseModel):
@@ -29,8 +32,52 @@ class QuestionResponse(BaseModel):
     """Response schema for a question answer."""
     question: str
     answer: str
+    summary: str | None = None
     citations: list[Citation]
     confidence: float
+    trace_id: str | None = None
+
+
+class IndexPendingResponse(BaseModel):
+    """Explicit continuation token returned while the required corpus indexes."""
+    status: str = "indexing"
+    job_id: str
+    catalog_hash: str
+    status_url: str
+    message: str
+
+
+class IndexBuildJobStatus(BaseModel):
+    job_id: str
+    catalog_hash: str
+    status: str
+    created_at: str
+    started_at: str | None = None
+    finished_at: str | None = None
+    document_count: int | None = None
+    chunk_count: int | None = None
+    error: str | None = None
+
+
+class SingleDocumentSummary(BaseModel):
+    document_id: int
+    filename: str
+    overview: str
+    key_findings: list[str] = Field(default_factory=list)
+    limitations: str | None = None
+    citations: list[Citation] = Field(default_factory=list)
+
+
+class SummarizeRequest(BaseModel):
+    document_ids: list[int] = Field(..., description="Documents to summarize")
+
+
+class SummarizeResponse(BaseModel):
+    document_ids: list[int]
+    summaries: dict[int, SingleDocumentSummary]
+    cross_document_synthesis: str | None = None
+    agreements: list[str] = Field(default_factory=list)
+    disagreements: list[str] = Field(default_factory=list)
 
 
 class ComparisonRequest(BaseModel):

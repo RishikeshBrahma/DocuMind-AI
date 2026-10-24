@@ -1,0 +1,195 @@
+{
+  "ground_truth_version": "1.0",
+  "dataset_status": "synthetic_manually_verified_paraphrases",
+  "counts": {
+    "documents": 4,
+    "qa_pairs": 10,
+    "conflict_cases": 0
+  },
+  "metrics": {
+    "answer_exact_match": {
+      "numerator": null,
+      "denominator": 10,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Exact answer equality after whitespace and case normalization; this is not semantic grading.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0,
+      "reason": "answer predictions not supplied"
+    },
+    "structured_field_accuracy": {
+      "numerator": null,
+      "denominator": 7,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Exact normalized equality across labeled fields; absent field outputs count as missing, not incorrect values.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0,
+      "reason": "This retrieval-only run did not execute this component."
+    },
+    "missing_field_behavior": {
+      "numerator": null,
+      "denominator": 0,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Expected-null fields explicitly predicted as null divided by labeled expected-null fields.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0,
+      "reason": "This retrieval-only run did not execute this component."
+    },
+    "retrieval_recall_at_k": {
+      "numerator": 12,
+      "denominator": 12,
+      "value": 1.0,
+      "status": "measured",
+      "definition": "Distinct expected evidence (document_key, page_number) pairs in the first 5 retrieved results divided by labeled evidence pairs.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0
+    },
+    "retrieval_evidence_recall_at_k": {
+      "numerator": 9,
+      "denominator": 12,
+      "value": 0.75,
+      "status": "measured",
+      "definition": "Labeled evidence passages found verbatim in retrieved chunk text among the first 5 ranked results.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 3,
+      "invalid_predictions": 0
+    },
+    "retrieval_table_evidence_recall_at_k": {
+      "numerator": 4,
+      "denominator": 7,
+      "value": 0.5714285714285714,
+      "status": "measured",
+      "definition": "Labeled markdown-table evidence passages found in source_type=table chunks among the first 5 ranked results.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 3,
+      "invalid_predictions": 0
+    },
+    "qa_context_evidence_recall": {
+      "numerator": 10,
+      "denominator": 12,
+      "value": 0.8333333333333334,
+      "status": "measured",
+      "definition": "Labeled evidence passages present in the full evidence context assembled for QA, including targeted table expansion.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 2,
+      "invalid_predictions": 0
+    },
+    "qa_context_table_evidence_recall": {
+      "numerator": 5,
+      "denominator": 7,
+      "value": 0.7142857142857143,
+      "status": "measured",
+      "definition": "Labeled markdown-table evidence passages present in source_type=table chunks in the full QA evidence context.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 2,
+      "invalid_predictions": 0
+    },
+    "retrieval_evidence_metadata_validity": {
+      "numerator": 35,
+      "denominator": 35,
+      "value": 1.0,
+      "status": "measured",
+      "definition": "Ranked evidence rows with valid document/page, source type, chunk ID, rank, and finite score metadata.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0
+    },
+    "qa_context_evidence_metadata_validity": {
+      "numerator": 36,
+      "denominator": 36,
+      "value": 1.0,
+      "status": "measured",
+      "definition": "Expanded QA-context rows with valid document/page, source type, and chunk ID metadata; rank and score are not required after expansion.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0
+    },
+    "retrieval_document_scope_violations": {
+      "numerator": 0,
+      "denominator": 35,
+      "value": 0.0,
+      "status": "measured",
+      "definition": "Ranked evidence rows whose document key is outside the question's selected document_keys; lower is better.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0
+    },
+    "qa_context_document_scope_violations": {
+      "numerator": 0,
+      "denominator": 36,
+      "value": 0.0,
+      "status": "measured",
+      "definition": "Expanded QA-context rows whose document key is outside the question's selected document_keys; lower is better.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0
+    },
+    "citation_page_correctness": {
+      "numerator": null,
+      "denominator": 0,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Emitted citations matching a labeled evidence document and page divided by all emitted citations.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0,
+      "reason": "This retrieval-only run did not execute this component."
+    },
+    "citation_page_recall": {
+      "numerator": null,
+      "denominator": 12,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Labeled evidence document/page pairs cited divided by all labeled evidence pairs.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0,
+      "reason": "This retrieval-only run did not execute this component."
+    },
+    "extraction_provenance_page_accuracy": {
+      "numerator": null,
+      "denominator": 7,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Supported extracted fields with the exact labeled source page divided by supported fields with labeled pages.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0,
+      "reason": "This retrieval-only run did not execute this component."
+    },
+    "conflict_precision": {
+      "numerator": null,
+      "denominator": 0,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Detected labeled conflicts divided by explicitly predicted conflict cases.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0,
+      "reason": "This retrieval-only run did not execute this component."
+    },
+    "conflict_recall": {
+      "numerator": null,
+      "denominator": 0,
+      "value": null,
+      "status": "unavailable",
+      "definition": "Detected labeled conflicts divided by labeled true conflicts; omitted case predictions are reported separately.",
+      "missing_predictions": 0,
+      "incorrect_predictions": 0,
+      "invalid_predictions": 0,
+      "reason": "This retrieval-only run did not execute this component."
+    }
+  },
+  "confusion_counts": {
+    "true_positive": 0,
+    "false_positive": 0,
+    "false_negative": 0,
+    "missing_predictions": 0
+  }
+}

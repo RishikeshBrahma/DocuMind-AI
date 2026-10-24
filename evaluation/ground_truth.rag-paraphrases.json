@@ -1,0 +1,213 @@
+{
+  "version": "1.0",
+  "dataset_status": "synthetic_manually_verified_paraphrases",
+  "description": "Additional fictional benchmark labels independently checked against the marked synthetic fixture PDFs. Cedar enrollment is represented as extracted tables; Maple enrollment is represented in prose. No production documents are used.",
+  "documents": [
+    {
+      "document_key": "synthetic_cedar_a.pdf",
+      "source_pdf": "datasets/synthetic_cedar_a.pdf",
+      "extraction_fields": [
+        {"field": "enrollment", "expected_value": 40, "page_number": 1, "evidence": "| Enrollment | 40 |"},
+        {"field": "score_change", "expected_value": "+3 points", "page_number": 2, "evidence": "Reported score change: +3 points"}
+      ]
+    },
+    {
+      "document_key": "synthetic_cedar_b.pdf",
+      "source_pdf": "datasets/synthetic_cedar_b.pdf",
+      "extraction_fields": [
+        {"field": "enrollment", "expected_value": 44, "page_number": 1, "evidence": "| Enrollment | 44 |"}
+      ]
+    },
+    {
+      "document_key": "synthetic_birch.pdf",
+      "source_pdf": "datasets/synthetic_birch.pdf",
+      "extraction_fields": [
+        {"field": "enrollment", "expected_value": 44, "page_number": 1, "evidence": "| Enrollment | 44 |"},
+        {"field": "score_change", "expected_value": "+4 points", "page_number": 2, "evidence": "Reported score change: +4 points"}
+      ]
+    },
+    {
+      "document_key": "synthetic_maple_prose.pdf",
+      "source_pdf": "datasets/synthetic_maple_prose.pdf",
+      "extraction_fields": [
+        {"field": "enrollment", "expected_value": 29, "page_number": 1, "evidence": "The Maple Trial enrolled 29 participants."},
+        {"field": "score_change", "expected_value": "+2 points", "page_number": 2, "evidence": "Reported score change: +2 points"}
+      ]
+    }
+  ],
+  "qa_pairs": [
+    {
+      "id": "cedar-enrollment-paraphrase-compare",
+      "document_keys": ["synthetic_cedar_a.pdf", "synthetic_cedar_b.pdf"],
+      "question": "Compare the enrollment numbers stated in Cedar Trial A and Cedar Trial B.",
+      "expected_answer": "Cedar Trial A reports 40 participants, while Cedar Trial B reports 44 participants.",
+      "expected_evidence": [
+        {"document_key": "synthetic_cedar_a.pdf", "page_number": 1, "passage": "| Enrollment | 40 |"},
+        {"document_key": "synthetic_cedar_b.pdf", "page_number": 1, "passage": "| Enrollment | 44 |"}
+      ]
+    },
+    {
+      "id": "cedar-enrollment-paraphrase-counts",
+      "document_keys": ["synthetic_cedar_a.pdf", "synthetic_cedar_b.pdf"],
+      "question": "How many participants are listed for Cedar Trial A and Cedar Trial B?",
+      "expected_answer": "Cedar Trial A lists 40 participants, and Cedar Trial B lists 44 participants.",
+      "expected_evidence": [
+        {"document_key": "synthetic_cedar_a.pdf", "page_number": 1, "passage": "| Enrollment | 40 |"},
+        {"document_key": "synthetic_cedar_b.pdf", "page_number": 1, "passage": "| Enrollment | 44 |"}
+      ]
+    },
+    {
+      "id": "cedar-score-paraphrase-points",
+      "document_keys": ["synthetic_cedar_a.pdf"],
+      "question": "How many points did Cedar Trial A's score change by?",
+      "expected_answer": "Cedar Trial A reports a score change of +3 points.",
+      "expected_evidence": [
+        {"document_key": "synthetic_cedar_a.pdf", "page_number": 2, "passage": "Reported score change: +3 points"}
+      ]
+    },
+    {
+      "id": "cedar-score-paraphrase-reported-change",
+      "document_keys": ["synthetic_cedar_a.pdf"],
+      "question": "What score change is reported for Cedar Trial A?",
+      "expected_answer": "Cedar Trial A reports a score change of +3 points.",
+      "expected_evidence": [
+        {"document_key": "synthetic_cedar_a.pdf", "page_number": 2, "passage": "Reported score change: +3 points"}
+      ]
+    },
+    {
+      "id": "cedar-unsupported-biomarker-paraphrase",
+      "document_keys": ["synthetic_cedar_a.pdf"],
+      "question": "Which biomarker was measured in Cedar Trial A?",
+      "expected_answer": "The available synthetic document does not establish a biomarker measurement.",
+      "expected_evidence": []
+    },
+    {
+      "id": "maple-prose-enrollment-layout",
+      "document_keys": ["synthetic_maple_prose.pdf"],
+      "question": "How many participants enrolled in the Maple Trial?",
+      "expected_answer": "The Maple Trial enrolled 29 participants.",
+      "expected_evidence": [
+        {"document_key": "synthetic_maple_prose.pdf", "page_number": 1, "passage": "The Maple Trial enrolled 29 participants."}
+      ]
+    },
+    {
+      "id": "maple-enrollment-and-score-cross-page",
+      "document_keys": ["synthetic_maple_prose.pdf"],
+      "question": "What enrollment and score change are reported for the Maple Trial?",
+      "expected_answer": "The Maple Trial enrolled 29 participants and reported a score change of +2 points.",
+      "expected_evidence": [
+        {"document_key": "synthetic_maple_prose.pdf", "page_number": 1, "passage": "The Maple Trial enrolled 29 participants."},
+        {"document_key": "synthetic_maple_prose.pdf", "page_number": 2, "passage": "Reported score change: +2 points"}
+      ]
+    },
+    {
+      "id": "birch-enrollment-similar-field-single-scope",
+      "document_keys": ["synthetic_birch.pdf"],
+      "question": "What enrollment count is reported for Birch Trial?",
+      "expected_answer": "Birch Trial reports an enrollment count of 44.",
+      "expected_evidence": [
+        {"document_key": "synthetic_birch.pdf", "page_number": 1, "passage": "| Enrollment | 44 |"}
+      ]
+    },
+    {
+      "id": "cedar-b-score-with-birch-distractor",
+      "document_keys": ["synthetic_cedar_b.pdf", "synthetic_birch.pdf"],
+      "question": "What score change does Cedar Trial B report?",
+      "expected_answer": "Cedar Trial B reports a score change of +4 points.",
+      "expected_evidence": [
+        {"document_key": "synthetic_cedar_b.pdf", "page_number": 2, "passage": "Reported score change: +4 points"}
+      ]
+    },
+    {
+      "id": "cedar-b-and-birch-same-field-distinct-entities",
+      "document_keys": ["synthetic_cedar_b.pdf", "synthetic_birch.pdf"],
+      "question": "What enrollment count does each of Cedar Trial B and Birch Trial report?",
+      "expected_answer": "Cedar Trial B reports 44 participants, and Birch Trial reports 44 participants.",
+      "expected_evidence": [
+        {"document_key": "synthetic_cedar_b.pdf", "page_number": 1, "passage": "| Enrollment | 44 |"},
+        {"document_key": "synthetic_birch.pdf", "page_number": 1, "passage": "| Enrollment | 44 |"}
+      ]
+    },
+    {
+      "id": "maple-unsupported-biomarker",
+      "document_keys": ["synthetic_maple_prose.pdf"],
+      "question": "Which biomarker did the Maple Trial measure?",
+      "expected_answer": "The available synthetic document does not establish a biomarker measurement.",
+      "expected_evidence": []
+    },
+    {
+      "id": "maple-enrollment-alias-individuals",
+      "document_keys": ["synthetic_maple_prose.pdf"],
+      "question": "How many individuals took part in the Maple Trial?",
+      "expected_answer": "The Maple Trial enrolled 29 participants.",
+      "expected_evidence": [
+        {"document_key": "synthetic_maple_prose.pdf", "page_number": 1, "passage": "The Maple Trial enrolled 29 participants."}
+      ]
+    },
+    {
+      "id": "maple-enrollment-alias-people-enrolled",
+      "document_keys": ["synthetic_maple_prose.pdf"],
+      "question": "What number of people enrolled in the Maple Trial?",
+      "expected_answer": "The Maple Trial enrolled 29 participants.",
+      "expected_evidence": [
+        {"document_key": "synthetic_maple_prose.pdf", "page_number": 1, "passage": "The Maple Trial enrolled 29 participants."}
+      ]
+    },
+    {
+      "id": "cedar-a-direct-enrollment-field",
+      "document_keys": ["synthetic_cedar_a.pdf"],
+      "question": "What value is listed for the Enrollment field in Cedar Trial A?",
+      "expected_answer": "Cedar Trial A lists an Enrollment value of 40.",
+      "expected_evidence": [
+        {"document_key": "synthetic_cedar_a.pdf", "page_number": 1, "passage": "| Enrollment | 40 |"}
+      ]
+    },
+    {
+      "id": "cedar-a-enrollment-alias-participants",
+      "document_keys": ["synthetic_cedar_a.pdf"],
+      "question": "How many participants are listed for Cedar Trial A?",
+      "expected_answer": "Cedar Trial A lists 40 participants.",
+      "expected_evidence": [
+        {"document_key": "synthetic_cedar_a.pdf", "page_number": 1, "passage": "| Enrollment | 40 |"}
+      ]
+    },
+    {
+      "id": "cedar-a-only-with-b-in-scope",
+      "document_keys": ["synthetic_cedar_a.pdf", "synthetic_cedar_b.pdf"],
+      "question": "What score change does Cedar Trial A report?",
+      "expected_answer": "Cedar Trial A reports a score change of +3 points.",
+      "expected_evidence": [
+        {"document_key": "synthetic_cedar_a.pdf", "page_number": 2, "passage": "Reported score change: +3 points"}
+      ]
+    },
+    {
+      "id": "cedar-three-entity-enrollment-comparison",
+      "document_keys": ["synthetic_cedar_a.pdf", "synthetic_cedar_b.pdf", "synthetic_birch.pdf"],
+      "question": "Compare the enrollment count for Cedar Trial A, Cedar Trial B, and Birch Trial.",
+      "expected_answer": "Cedar Trial A reports 40 participants; Cedar Trial B reports 44; Birch Trial reports 44.",
+      "expected_evidence": [
+        {"document_key": "synthetic_cedar_a.pdf", "page_number": 1, "passage": "| Enrollment | 40 |"},
+        {"document_key": "synthetic_cedar_b.pdf", "page_number": 1, "passage": "| Enrollment | 44 |"},
+        {"document_key": "synthetic_birch.pdf", "page_number": 1, "passage": "| Enrollment | 44 |"}
+      ]
+    },
+    {
+      "id": "cedar-stable-id-enrollment-comparison",
+      "document_keys": ["synthetic_cedar_a.pdf", "synthetic_cedar_b.pdf"],
+      "question": "Compare enrollment counts for study IDs SYN-CEDAR-A and SYN-CEDAR-B.",
+      "expected_answer": "Study SYN-CEDAR-A reports 40 participants; SYN-CEDAR-B reports 44.",
+      "expected_evidence": [
+        {"document_key": "synthetic_cedar_a.pdf", "page_number": 1, "passage": "| Enrollment | 40 |"},
+        {"document_key": "synthetic_cedar_b.pdf", "page_number": 1, "passage": "| Enrollment | 44 |"}
+      ]
+    },
+    {
+      "id": "cedar-a-follow-up-completion-absent",
+      "document_keys": ["synthetic_cedar_a.pdf"],
+      "question": "How many participants completed follow-up in Cedar Trial A?",
+      "expected_answer": "The available synthetic document does not establish the number who completed follow-up.",
+      "expected_evidence": []
+    }
+  ],
+  "conflict_cases": []
+}

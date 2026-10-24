@@ -1,7 +1,7 @@
 """Generate synthetic retrieval predictions through DocuMind's real retriever.
 
 The command creates an isolated temporary SQLite database, copies only the
-three labeled evaluation fixtures into its temporary upload directory, runs
+labeled evaluation fixtures into its temporary upload directory, runs
 the application PDF processor and indexer, then queries the persisted FAISS
 metadata through ``Retriever``. Model loading is local-only; this command never
 downloads models or calls Groq.
@@ -327,7 +327,7 @@ async def _build_isolated_index(work_dir: Path, ground_truth: dict):
     expected_filenames = {item["document_key"] for item in ground_truth["documents"]}
     if indexed_filenames != expected_filenames:
         raise RetrievalEvaluationError(
-            "The isolated index does not contain exactly the three benchmark PDFs."
+            "The isolated index does not contain exactly the labeled benchmark PDFs."
         )
     return Retriever(persisted_store), persisted_store.metadata
 

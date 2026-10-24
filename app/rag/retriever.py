@@ -1,10 +1,21 @@
 """Retrieve relevant passages from the vector store."""
 import json
+import math
 import re
+from collections import Counter
 from loguru import logger
 
 from app.rag.answer_completeness import find_multi_source_comparison_targets
 from app.rag.vector_store import VectorStore
+
+
+_LEXICAL_TOKEN = re.compile(r"[a-z0-9]+", re.IGNORECASE)
+_LEXICAL_STOPWORDS = {
+    "a", "an", "and", "are", "as", "at", "be", "by", "can", "could",
+    "did", "do", "does", "for", "from", "how", "in", "is", "it", "must",
+    "of", "on", "or", "the", "their", "these", "this", "to", "was", "what",
+    "which", "with", "would",
+}
 
 
 class Retriever:
@@ -50,6 +61,11 @@ class Retriever:
 
         # Filter by minimum score
         results = [r for r in results if r.get("score", 0) >= min_score]
+
+        # Blend dense similarity with lexical ranking over the same scoped corpus.
+        # This lets exact terminology in a source passage recover when a semantic
+        # embedding ranks it just below top-k, without changing stored score values.
+        results = _hybrid_rank(query, results)
 
         # Limit to top_k
         results = results[:top_k]
@@ -116,6 +132,78 @@ class Retriever:
 
 def _normalize_label(value: str) -> str:
     return " ".join(value.casefold().split())
+
+
+def _lexical_tokens(text: str) -> list[str]:
+    """Tokenize and lightly normalize English query terms for lexical matching."""
+    if not isinstance(text, str):
+        return []
+    tokens = []
+    for raw_token in _LEXICAL_TOKEN.findall(text.casefold()):
+        token = raw_token
+        if token in _LEXICAL_STOPWORDS:
+            continue
+        # A deliberately small suffix normalizer handles common inflections
+        # (unit/units, listing/listings, retain/retained) without a model/library.
+        if len(token) > 5 and token.endswith("ies"):
+            token = token[:-3] + "y"
+        else:
+            if len(token) > 4 and token.endswith("s") and not token.endswith("ss"):
+                token = token[:-1]
+            if len(token) > 5 and token.endswith("ing"):
+                token = token[:-3]
+            elif len(token) > 4 and token.endswith("ed"):
+                token = token[:-2]
+        if token:
+            tokens.append(token)
+    return tokens
+
+
+def _hybrid_rank(query: str, passages: list[dict]) -> list[dict]:
+    """Rank dense results with reciprocal-rank fusion and scoped BM25 terms."""
+    query_terms = set(_lexical_tokens(query))
+    if not query_terms or len(passages) < 2:
+        return passages
+
+    term_counts = [_lexical_tokens(item.get("text", "")) for item in passages]
+    document_frequency = Counter(
+        term for counts in term_counts for term in set(counts)
+    )
+    average_length = sum(map(len, term_counts)) / len(term_counts) or 1.0
+    total_documents = len(passages)
+    lexical_scores = []
+    for counts in term_counts:
+        frequencies = Counter(counts)
+        length_norm = 1.2 * (0.25 + 0.75 * len(counts) / average_length)
+        score = 0.0
+        for term in sorted(query_terms):
+            frequency = frequencies.get(term, 0)
+            if not frequency:
+                continue
+            frequency_in_corpus = document_frequency[term]
+            inverse_frequency = math.log(
+                1 + (total_documents - frequency_in_corpus + 0.5)
+                / (frequency_in_corpus + 0.5)
+            )
+            score += inverse_frequency * (frequency * 2.2) / (frequency + length_norm)
+        lexical_scores.append(score)
+
+    lexical_order = sorted(
+        range(total_documents), key=lambda index: (-lexical_scores[index], index)
+    )
+    lexical_ranks = {index: rank for rank, index in enumerate(lexical_order, start=1)}
+    fused = []
+    for dense_rank, passage in enumerate(passages, start=1):
+        index = dense_rank - 1
+        # Reciprocal-rank fusion is scale independent. A lexical contribution
+        # is added only for a genuine token match; unrelated chunks keep their
+        # original dense ordering when lexical search has no evidence for them.
+        score = 1 / (60 + dense_rank)
+        if lexical_scores[index] > 0:
+            score += 1 / (60 + lexical_ranks[index])
+        fused.append((score, dense_rank, passage))
+    fused.sort(key=lambda item: (-item[0], item[1]))
+    return [passage for _, _, passage in fused]
 
 
 def expand_comparison_table_evidence(

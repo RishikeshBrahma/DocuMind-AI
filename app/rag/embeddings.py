@@ -1,4 +1,5 @@
 """Sentence Transformer embeddings."""
+import time
 import numpy as np
 from sentence_transformers import SentenceTransformer
 from loguru import logger
@@ -18,9 +19,14 @@ class EmbeddingModel:
     def model(self) -> SentenceTransformer:
         """Lazy-load the embedding model."""
         if self._model is None:
+            started = time.perf_counter()
             logger.info(f"Loading embedding model: {self.model_name}")
             self._model = SentenceTransformer(
                 self.model_name, local_files_only=self.local_files_only
+            )
+            logger.info(
+                "Embedding model ready: model={} initialization_ms={:.2f}",
+                self.model_name, (time.perf_counter() - started) * 1000,
             )
         return self._model
 

@@ -1,0 +1,106 @@
+{
+  "version": "1.0",
+  "dataset_status": "synthetic_independently_labeled_field_generalization",
+  "description": "Supplemental independently authored field-resolution and evidence-expansion cases. Source pages span key-value, prose, and extracted-table layouts. Expected field targets are annotation-only metrics and are not used by strategy decisions.",
+  "documents": [
+    {
+      "document_key": "synthetic_cobalt_project.pdf",
+      "source_pdf": "datasets/synthetic_cobalt_project.pdf",
+      "extraction_fields": [
+        {"field": "Start date", "expected_value": "2025-02-10", "page_number": 1, "evidence": "Start date: 2025-02-10"},
+        {"field": "Duration", "expected_value": "18 months", "page_number": 1, "evidence": "Duration: 18 months"},
+        {"field": "Budget", "expected_value": "$2.4 million", "page_number": 1, "evidence": "Budget: $2.4 million"},
+        {"field": "Unit price", "expected_value": "$120 per item", "page_number": 2, "evidence": "| Unit price | $120 per item |"}
+      ]
+    },
+    {
+      "document_key": "synthetic_silver_project.pdf",
+      "source_pdf": "datasets/synthetic_silver_project.pdf",
+      "extraction_fields": [
+        {"field": "Start date", "expected_value": "2025-03-15", "page_number": 1, "evidence": "The Silver Project began on 2025-03-15"},
+        {"field": "Duration", "expected_value": "24 months", "page_number": 1, "evidence": "scheduled to run for 24 months"},
+        {"field": "Budget", "expected_value": "$2.8 million", "page_number": 2, "evidence": "| Budget | $2.8 million |"},
+        {"field": "Unit price", "expected_value": "$140 per item", "page_number": 2, "evidence": "| Cost per unit | $140 per item |"}
+      ]
+    },
+    {
+      "document_key": "synthetic_amber_parcel.pdf",
+      "source_pdf": "datasets/synthetic_amber_parcel.pdf",
+      "extraction_fields": [
+        {"field": "Land area", "expected_value": "8 acres", "page_number": 1, "evidence": "Land area: 8 acres"},
+        {"field": "Area units", "expected_value": "acres, hectares", "page_number": 2, "evidence": "| Supported area units | acres, hectares |"},
+        {"field": "Survey confidence", "expected_value": "90 percent", "page_number": 2, "evidence": "| Survey confidence | 90 percent |"}
+      ]
+    },
+    {
+      "document_key": "synthetic_rose_parcel.pdf",
+      "source_pdf": "datasets/synthetic_rose_parcel.pdf",
+      "extraction_fields": [
+        {"field": "Land area", "expected_value": "2 hectares", "page_number": 1, "evidence": "site size is 2 hectares"},
+        {"field": "Land area table", "expected_value": "2 hectares", "page_number": 2, "evidence": "| Land area | 2 hectares |"},
+        {"field": "Area units", "expected_value": "hectares, acres", "page_number": 2, "evidence": "| Supported area units | hectares, acres |"}
+      ]
+    },
+    {
+      "document_key": "synthetic_copper_validation.pdf",
+      "source_pdf": "datasets/synthetic_copper_validation.pdf",
+      "extraction_fields": [
+        {"field": "Performance threshold", "expected_value": "80 percent", "page_number": 1, "evidence": "| Performance threshold | 80 percent |"},
+        {"field": "Pass rate", "expected_value": "80 percent", "page_number": 1, "evidence": "| Pass rate | 80 percent |"},
+        {"field": "Completion rate", "expected_value": "82 percent", "page_number": 1, "evidence": "| Completion rate | 82 percent |"},
+        {"field": "Measurement period", "expected_value": "30 days", "page_number": 1, "evidence": "| Measurement period | 30 days |"},
+        {"field": "Median response time", "expected_value": "250 milliseconds", "page_number": 1, "evidence": "| Median response time | 250 milliseconds |"},
+        {"field": "Observed throughput", "expected_value": "120 items per minute", "page_number": 2, "evidence": "Observed throughput was 120 items per minute"}
+      ]
+    },
+    {
+      "document_key": "synthetic_lilac_validation.pdf",
+      "source_pdf": "datasets/synthetic_lilac_validation.pdf",
+      "extraction_fields": [
+        {"field": "Performance threshold", "expected_value": "85 percent", "page_number": 1, "evidence": "required performance threshold was 85 percent"},
+        {"field": "Completion rate", "expected_value": "90 percent", "page_number": 1, "evidence": "completion rate was 90 percent"},
+        {"field": "Measurement period", "expected_value": "45 days", "page_number": 2, "evidence": "Measurement period: 45 days"},
+        {"field": "Median response time", "expected_value": "220 milliseconds", "page_number": 2, "evidence": "Median response time: 220 milliseconds"}
+      ]
+    },
+    {
+      "document_key": "synthetic_slate_listing_guide.pdf",
+      "source_pdf": "datasets/synthetic_slate_listing_guide.pdf",
+      "extraction_fields": [
+        {"field": "Listing submission methods", "expected_value": "owner portal and broker email", "page_number": 1, "evidence": "Listing submission methods: owner portal and broker email"},
+        {"field": "Supported land-area units", "expected_value": "acres and hectares", "page_number": 2, "evidence": "Supported land-area units: acres and hectares"}
+      ]
+    }
+  ],
+  "qa_pairs": [
+    {"id": "cobalt-start-date", "document_keys": ["synthetic_cobalt_project.pdf"], "question": "What is the Cobalt Project start date?", "expected_answer": "2025-02-10", "expected_evidence": [{"document_key": "synthetic_cobalt_project.pdf", "page_number": 1, "passage": "Start date: 2025-02-10"}], "field_targets": ["Start Date"], "field_resolution_status": "resolved"},
+    {"id": "silver-date-paraphrase", "document_keys": ["synthetic_silver_project.pdf"], "question": "When did the Silver Project begin?", "expected_answer": "2025-03-15", "expected_evidence": [{"document_key": "synthetic_silver_project.pdf", "page_number": 1, "passage": "The Silver Project began on 2025-03-15"}], "field_targets": ["Start Date"], "field_resolution_status": "resolved"},
+    {"id": "silver-duration", "document_keys": ["synthetic_silver_project.pdf"], "question": "How long is the Silver Project scheduled to run?", "expected_answer": "24 months", "expected_evidence": [{"document_key": "synthetic_silver_project.pdf", "page_number": 1, "passage": "scheduled to run for 24 months"}], "field_targets": ["Duration"], "field_resolution_status": "resolved"},
+    {"id": "project-budget-comparison", "document_keys": ["synthetic_cobalt_project.pdf", "synthetic_silver_project.pdf"], "question": "Compare the total budgets for Cobalt and Silver Projects.", "expected_answer": "Cobalt planned $2.4 million and Silver planned $2.8 million.", "expected_evidence": [{"document_key": "synthetic_cobalt_project.pdf", "page_number": 1, "passage": "Budget: $2.4 million"}, {"document_key": "synthetic_silver_project.pdf", "page_number": 2, "passage": "| Budget | $2.8 million |"}], "field_targets": ["Budget"], "field_resolution_status": "resolved"},
+    {"id": "cobalt-budget-allocation-alias", "document_keys": ["synthetic_cobalt_project.pdf"], "question": "What total allocation is listed for Cobalt Project?", "expected_answer": "$2.4 million", "expected_evidence": [{"document_key": "synthetic_cobalt_project.pdf", "page_number": 1, "passage": "Budget: $2.4 million"}], "field_targets": ["Budget"], "field_resolution_status": "resolved"},
+    {"id": "unit-price-comparison", "document_keys": ["synthetic_cobalt_project.pdf", "synthetic_silver_project.pdf"], "question": "Compare the per-item prices in the Cobalt and Silver Projects.", "expected_answer": "$120 and $140 per item.", "expected_evidence": [{"document_key": "synthetic_cobalt_project.pdf", "page_number": 2, "passage": "| Unit price | $120 per item |"}, {"document_key": "synthetic_silver_project.pdf", "page_number": 2, "passage": "| Cost per unit | $140 per item |"}], "field_targets": ["Unit Price"], "field_resolution_status": "resolved"},
+    {"id": "ambiguous-project-price", "document_keys": ["synthetic_cobalt_project.pdf"], "question": "What price did the Cobalt Project report?", "expected_answer": "The question does not distinguish total budget from unit price.", "expected_evidence": [], "field_targets": [], "field_resolution_status": "ambiguous"},
+    {"id": "missing-silver-award-date", "document_keys": ["synthetic_silver_project.pdf"], "question": "What was the Silver Project award date?", "expected_answer": "The award date is not reported.", "expected_evidence": [], "field_targets": [], "field_resolution_status": "missing_field"},
+    {"id": "missing-cobalt-participant-total", "document_keys": ["synthetic_cobalt_project.pdf"], "question": "How many participants are listed for Cobalt Project?", "expected_answer": "No participant total is reported.", "expected_evidence": [], "field_targets": ["Enrollment"], "field_resolution_status": "resolved_missing_evidence"},
+    {"id": "amber-land-area", "document_keys": ["synthetic_amber_parcel.pdf"], "question": "What land area does the Amber Parcel report?", "expected_answer": "8 acres", "expected_evidence": [{"document_key": "synthetic_amber_parcel.pdf", "page_number": 1, "passage": "Land area: 8 acres"}], "field_targets": ["Land Area"], "field_resolution_status": "resolved"},
+    {"id": "rose-area-conversion", "document_keys": ["synthetic_rose_parcel.pdf"], "question": "Convert the Rose Parcel site size to acres.", "expected_answer": "The source reports 2 hectares.", "expected_evidence": [{"document_key": "synthetic_rose_parcel.pdf", "page_number": 1, "passage": "site size is 2 hectares"}], "field_targets": ["Land Area"], "field_resolution_status": "resolved"},
+    {"id": "parcel-area-comparison", "document_keys": ["synthetic_amber_parcel.pdf", "synthetic_rose_parcel.pdf"], "question": "Compare the land areas reported for Amber and Rose Parcels.", "expected_answer": "Amber reports 8 acres and Rose reports 2 hectares.", "expected_evidence": [{"document_key": "synthetic_amber_parcel.pdf", "page_number": 1, "passage": "Land area: 8 acres"}, {"document_key": "synthetic_rose_parcel.pdf", "page_number": 1, "passage": "site size is 2 hectares"}], "field_targets": ["Land Area"], "field_resolution_status": "resolved"},
+    {"id": "amber-supported-area-units", "document_keys": ["synthetic_amber_parcel.pdf"], "question": "Which units are supported for land area in Amber Parcel?", "expected_answer": "Acres and hectares.", "expected_evidence": [{"document_key": "synthetic_amber_parcel.pdf", "page_number": 2, "passage": "| Supported area units | acres, hectares |"}], "field_targets": ["Area Units"], "field_resolution_status": "resolved"},
+    {"id": "ambiguous-parcel-unit", "document_keys": ["synthetic_amber_parcel.pdf"], "question": "Which unit did the Amber Parcel report?", "expected_answer": "The question does not specify which measurement's unit.", "expected_evidence": [], "field_targets": [], "field_resolution_status": "ambiguous"},
+    {"id": "missing-amber-threshold", "document_keys": ["synthetic_amber_parcel.pdf"], "question": "What performance threshold was specified for Amber Parcel?", "expected_answer": "No performance threshold is reported.", "expected_evidence": [], "field_targets": ["Performance Threshold"], "field_resolution_status": "resolved_missing_evidence"},
+    {"id": "validation-threshold-comparison", "document_keys": ["synthetic_copper_validation.pdf", "synthetic_lilac_validation.pdf"], "question": "Compare the performance thresholds in Copper and Lilac validations.", "expected_answer": "Copper specifies 80 percent and Lilac specifies 85 percent.", "expected_evidence": [{"document_key": "synthetic_copper_validation.pdf", "page_number": 1, "passage": "| Performance threshold | 80 percent |"}, {"document_key": "synthetic_lilac_validation.pdf", "page_number": 1, "passage": "required performance threshold was 85 percent"}], "field_targets": ["Performance Threshold"], "field_resolution_status": "resolved"},
+    {"id": "copper-pass-percentage", "document_keys": ["synthetic_copper_validation.pdf"], "question": "What percentage of checks passed in Copper validation?", "expected_answer": "80 percent.", "expected_evidence": [{"document_key": "synthetic_copper_validation.pdf", "page_number": 1, "passage": "| Pass rate | 80 percent |"}], "field_targets": ["Pass Rate"], "field_resolution_status": "resolved"},
+    {"id": "lilac-completion-rate", "document_keys": ["synthetic_lilac_validation.pdf"], "question": "What completion rate did Lilac validation report?", "expected_answer": "90 percent.", "expected_evidence": [{"document_key": "synthetic_lilac_validation.pdf", "page_number": 1, "passage": "completion rate was 90 percent"}], "field_targets": ["Completion Rate"], "field_resolution_status": "resolved"},
+    {"id": "copper-measurement-period", "document_keys": ["synthetic_copper_validation.pdf"], "question": "How many days was the Copper validation measurement period?", "expected_answer": "30 days.", "expected_evidence": [{"document_key": "synthetic_copper_validation.pdf", "page_number": 1, "passage": "| Measurement period | 30 days |"}], "field_targets": ["Measurement Period"], "field_resolution_status": "resolved"},
+    {"id": "copper-response-time", "document_keys": ["synthetic_copper_validation.pdf"], "question": "What median response time was measured by Copper validation?", "expected_answer": "250 milliseconds.", "expected_evidence": [{"document_key": "synthetic_copper_validation.pdf", "page_number": 1, "passage": "| Median response time | 250 milliseconds |"}], "field_targets": ["Response Time"], "field_resolution_status": "resolved"},
+    {"id": "copper-observed-throughput", "document_keys": ["synthetic_copper_validation.pdf"], "question": "What throughput was observed in Copper validation?", "expected_answer": "120 items per minute.", "expected_evidence": [{"document_key": "synthetic_copper_validation.pdf", "page_number": 2, "passage": "Observed throughput was 120 items per minute"}], "field_targets": ["Throughput"], "field_resolution_status": "resolved"},
+    {"id": "copper-threshold-and-pass-rate", "document_keys": ["synthetic_copper_validation.pdf"], "question": "What performance threshold and pass rate did Copper validation report?", "expected_answer": "The threshold and pass rate were both 80 percent.", "expected_evidence": [{"document_key": "synthetic_copper_validation.pdf", "page_number": 1, "passage": "| Performance threshold | 80 percent |"}, {"document_key": "synthetic_copper_validation.pdf", "page_number": 1, "passage": "| Pass rate | 80 percent |"}], "field_targets": ["Performance Threshold", "Pass Rate"], "field_resolution_status": "resolved"},
+    {"id": "ambiguous-copper-rate", "document_keys": ["synthetic_copper_validation.pdf"], "question": "What rate did Copper validation report?", "expected_answer": "The question does not distinguish pass rate from completion rate.", "expected_evidence": [], "field_targets": [], "field_resolution_status": "ambiguous"},
+    {"id": "ambiguous-copper-measurement", "document_keys": ["synthetic_copper_validation.pdf"], "question": "What measurement was reported for Copper validation?", "expected_answer": "The question does not specify which measurement.", "expected_evidence": [], "field_targets": [], "field_resolution_status": "ambiguous"},
+    {"id": "copper-ambiguous-price-threshold-alias", "document_keys": ["synthetic_copper_validation.pdf"], "question": "What price threshold did Copper validation report?", "expected_answer": "The field wording does not match a labeled source measure.", "expected_evidence": [], "field_targets": [], "field_resolution_status": "invalid_alias"},
+    {"id": "slate-listing-submission", "document_keys": ["synthetic_slate_listing_guide.pdf"], "question": "How can owners and brokers submit listings in the Slate guide?", "expected_answer": "Through an owner portal or broker email.", "expected_evidence": [{"document_key": "synthetic_slate_listing_guide.pdf", "page_number": 1, "passage": "Listing submission methods: owner portal and broker email"}], "field_targets": ["Submission Method"], "field_resolution_status": "resolved"},
+    {"id": "slate-land-area-units", "document_keys": ["synthetic_slate_listing_guide.pdf"], "question": "What units are supported for land area in the Slate guide?", "expected_answer": "Acres and hectares.", "expected_evidence": [{"document_key": "synthetic_slate_listing_guide.pdf", "page_number": 2, "passage": "Supported land-area units: acres and hectares"}], "field_targets": ["Area Units"], "field_resolution_status": "resolved"},
+    {"id": "invalid-footprint-score-alias", "document_keys": ["synthetic_rose_parcel.pdf"], "question": "What footprint score did Rose Parcel report?", "expected_answer": "No source field matches this combined wording.", "expected_evidence": [], "field_targets": [], "field_resolution_status": "invalid_alias"}
+  ],
+  "conflict_cases": []
+}

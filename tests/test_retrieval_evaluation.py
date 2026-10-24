@@ -5,6 +5,7 @@ import pytest
 
 from evaluation.generate_retrieval_predictions import (
     RetrievalEvaluationError,
+    _document_id_to_filename,
     collect_retrieval_outputs,
     collect_retrieval_predictions,
     make_prediction_document,
@@ -15,6 +16,7 @@ from evaluation.run_evaluation import evaluate, load_json
 
 ROOT = Path(__file__).resolve().parents[1]
 LABELS = load_json(ROOT / "evaluation" / "ground_truth.json")
+PARAPHRASE_LABELS = load_json(ROOT / "evaluation" / "ground_truth.rag-paraphrases.json")
 INDEX_METADATA = [
     {"document_id": 101, "filename": "synthetic_cedar_a.pdf", "page_number": 1,
      "chunk_id": "a1", "source_type": "text"},
@@ -80,6 +82,13 @@ def test_empty_index_and_missing_benchmark_documents_are_explicit_errors():
         collect_retrieval_predictions(LABELS, FakeRetriever({}), [])
     with pytest.raises(RetrievalEvaluationError, match="missing benchmark documents"):
         collect_retrieval_predictions(LABELS, FakeRetriever({}), INDEX_METADATA[:-1])
+
+
+def test_index_metadata_without_document_identity_is_rejected():
+    with pytest.raises(RetrievalEvaluationError, match="document_id or filename"):
+        _document_id_to_filename([{"document_id": 101}])
+    with pytest.raises(RetrievalEvaluationError, match="document_id or filename"):
+        _document_id_to_filename([{"filename": "synthetic_cedar_a.pdf"}])
 
 
 @pytest.mark.parametrize("result", [
@@ -190,6 +199,92 @@ def test_evaluation_checks_labeled_passages_and_expanded_table_evidence_separate
     assert metrics["qa_context_table_evidence_recall"]["denominator"] == 2
 
 
+def test_paraphrase_benchmark_labels_table_and_prose_layouts_independently():
+    from evaluation.run_evaluation import validate_ground_truth
+
+    validate_ground_truth(PARAPHRASE_LABELS, require_sources=True)
+    docs = {item["document_key"]: item for item in PARAPHRASE_LABELS["documents"]}
+    questions = {item["id"]: item for item in PARAPHRASE_LABELS["qa_pairs"]}
+
+    table_refs = questions["cedar-enrollment-paraphrase-compare"]["expected_evidence"]
+    prose_refs = questions["maple-prose-enrollment-layout"]["expected_evidence"]
+    assert len(table_refs) == 2
+    assert all("|" in ref["passage"] for ref in table_refs)
+    assert len(prose_refs) == 1 and "|" not in prose_refs[0]["passage"]
+    assert {ref["document_key"] for ref in table_refs} <= docs.keys()
+    assert prose_refs[0]["document_key"] == "synthetic_maple_prose.pdf"
+
+
+def test_independent_paraphrase_ids_retain_the_same_labeled_source_evidence():
+    pairs = {item["id"]: item for item in PARAPHRASE_LABELS["qa_pairs"]}
+
+    def evidence(qa_id):
+        return {
+            (row["document_key"], row["page_number"], row["passage"])
+            for row in pairs[qa_id]["expected_evidence"]
+        }
+
+    assert evidence("cedar-enrollment-paraphrase-compare") == evidence(
+        "cedar-enrollment-paraphrase-counts"
+    )
+    assert evidence("cedar-score-paraphrase-points") == {
+        ("synthetic_cedar_a.pdf", 2, "Reported score change: +3 points")
+    }
+    assert evidence("cedar-score-paraphrase-points") == evidence(
+        "cedar-score-paraphrase-reported-change"
+    )
+    maple_single = evidence("maple-prose-enrollment-layout")
+    maple_combined = evidence("maple-enrollment-and-score-cross-page")
+    assert maple_single < maple_combined
+
+
+def test_paraphrase_evidence_labels_match_their_marked_source_pages():
+    import fitz
+
+    for qa in PARAPHRASE_LABELS["qa_pairs"]:
+        for evidence in qa["expected_evidence"]:
+            source = ROOT / "evaluation" / "datasets" / evidence["document_key"]
+            with fitz.open(source) as pdf:
+                page_text = " ".join(pdf[evidence["page_number"] - 1].get_text().split())
+            passage = evidence["passage"]
+            if "|" in passage:
+                cells = [cell.strip() for cell in passage.strip("|").split("|")]
+                assert all(cell.casefold() in page_text.casefold() for cell in cells if cell)
+            else:
+                assert passage.casefold() in page_text.casefold()
+
+
+def test_scope_and_source_metadata_metrics_report_raw_counts():
+    question_id = "birch-enrollment-similar-field-single-scope"
+    predictions = make_prediction_document({
+        question_id: [
+            {"document_key": "synthetic_birch.pdf", "page_number": 1, "rank": 1,
+             "source_type": "table", "chunk_id": "birch-table", "score": 0.8},
+            {"document_key": "synthetic_birch.pdf", "page_number": 1, "rank": 2,
+             "score": 0.7},
+            {"document_key": "synthetic_cedar_a.pdf", "page_number": 1, "rank": 3,
+             "source_type": "table", "chunk_id": "out-of-scope", "score": 0.6},
+        ]
+    }, qa_evidence={question_id: [
+        {"document_key": "synthetic_birch.pdf", "page_number": 1,
+         "source_type": "table", "chunk_id": "birch-table"},
+        {"document_key": "synthetic_cedar_a.pdf", "page_number": 1,
+         "source_type": "table", "chunk_id": "out-of-scope"},
+    ]}, top_k=5)
+
+    metrics = evaluate(PARAPHRASE_LABELS, predictions)["metrics"]
+    retrieval_metadata = metrics["retrieval_evidence_metadata_validity"]
+    context_metadata = metrics["qa_context_evidence_metadata_validity"]
+    retrieval_scope = metrics["retrieval_document_scope_violations"]
+    context_scope = metrics["qa_context_document_scope_violations"]
+
+    assert (retrieval_metadata["numerator"], retrieval_metadata["denominator"]) == (2, 3)
+    assert retrieval_metadata["invalid_predictions"] == 1
+    assert (context_metadata["numerator"], context_metadata["denominator"]) == (2, 2)
+    assert (retrieval_scope["numerator"], retrieval_scope["denominator"]) == (1, 3)
+    assert (context_scope["numerator"], context_scope["denominator"]) == (1, 2)
+
+
 def test_evidence_recall_reports_missing_predictions_and_invalid_evidence_text():
     predictions = make_prediction_document({
         "cedar-enrollment-disagreement": [
@@ -221,6 +316,19 @@ def test_work_dir_refuses_repository_and_private_data_locations(tmp_path):
     with pytest.raises(RetrievalEvaluationError, match="non-empty work directory"):
         _prepare_work_dir(occupied)
     assert (occupied / "preserve.txt").read_text(encoding="utf-8") == "keep"
+
+
+def test_synthetic_fixture_generator_is_idempotent_for_matching_marked_pdfs(tmp_path):
+    from evaluation.datasets.create_synthetic_fixtures import create_fixture
+
+    path = tmp_path / "small-fixture.pdf"
+    pages = [["Synthetic Small Trial", "Entity: Small Trial", "Result: 2 points"]]
+    create_fixture(path, pages)
+    original_bytes = path.read_bytes()
+
+    create_fixture(path, pages)
+
+    assert path.read_bytes() == original_bytes
 
 
 def test_embedding_wrapper_can_force_local_only_loading(monkeypatch):

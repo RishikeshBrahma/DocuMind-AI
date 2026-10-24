@@ -30,6 +30,7 @@ from evaluation.run_evaluation import evaluate, load_json
 
 ROOT = Path(__file__).resolve().parents[1]
 GROUND_TRUTH = load_json(ROOT / "evaluation" / "ground_truth.json")
+PARAPHRASE_GROUND_TRUTH = load_json(ROOT / "evaluation" / "ground_truth.rag-paraphrases.json")
 
 
 class StubRetriever:
@@ -66,6 +67,19 @@ def test_benchmark_unsupported_question_returns_insufficient_evidence_without_ge
     assert model.calls == 0
 
 
+def test_paraphrased_absent_evidence_question_still_abstains_without_generation():
+    qa = next(
+        item for item in PARAPHRASE_GROUND_TRUTH["qa_pairs"]
+        if item["id"] == "maple-unsupported-biomarker"
+    )
+    model = StubGroq("should not be requested")
+    result = asyncio.run(QAChain(StubRetriever([]), model).answer(qa["question"]))
+
+    assert "do not establish" in result["answer"].casefold()
+    assert result["citations"] == []
+    assert model.calls == 0
+
+
 def test_qa_chain_citation_resolves_to_the_actual_retrieved_benchmark_page():
     qa = next(item for item in GROUND_TRUTH["qa_pairs"] if item["id"] == "cedar-a-score-change")
     model = StubGroq("Cedar Trial A reports a score change. [Doc 11, Page 2]")
@@ -84,6 +98,98 @@ def test_qa_chain_citation_resolves_to_the_actual_retrieved_benchmark_page():
     assert result["citations"][0]["page_number"] == qa["expected_evidence"][0]["page_number"]
 
 
+@pytest.mark.parametrize(("qa_id", "document_id", "passage", "mock_answer"), [
+    (
+        "cedar-score-paraphrase-points", 11,
+        "Reported score change: +3 points",
+        "Cedar Trial A reports +3 points [Doc 11, Page 2].",
+    ),
+    (
+        "maple-prose-enrollment-layout", 33,
+        "The Maple Trial enrolled 29 participants.",
+        "The Maple Trial enrolled 29 participants [Doc 33, Page 1].",
+    ),
+])
+def test_synthetic_paraphrase_qa_preserves_mocked_citation_validation(
+    qa_id, document_id, passage, mock_answer,
+):
+    qa = next(item for item in PARAPHRASE_GROUND_TRUTH["qa_pairs"] if item["id"] == qa_id)
+    source_key = qa["expected_evidence"][0]["document_key"]
+    expected_page = qa["expected_evidence"][0]["page_number"]
+    retriever = StubRetriever([{
+        "document_id": document_id,
+        "filename": source_key,
+        "page_number": expected_page,
+        "text": passage,
+        "score": 0.9,
+    }])
+    model = StubGroq(mock_answer)
+
+    result = asyncio.run(QAChain(retriever, model).answer(qa["question"]))
+
+    assert model.calls == 1
+    assert result["citations"] == [{
+        "document_id": document_id,
+        "document_name": source_key,
+        "page_number": expected_page,
+        "text_snippet": passage,
+        "relevance_score": 0.9,
+    }]
+
+
+def test_qa_diagnostics_are_optional_for_interface_only_retrievers(monkeypatch):
+    import app.rag.qa_chain as qa_chain_module
+
+    events = []
+    monkeypatch.setattr(
+        qa_chain_module, "_log_trace",
+        lambda trace_id, event, **fields: events.append((event, fields)),
+    )
+    retriever = StubRetriever([{
+        "document_id": 11,
+        "filename": "synthetic_cedar_a.pdf",
+        "page_number": 2,
+        "text": "Reported score change: +3 points",
+        "score": 0.9,
+    }])
+    result = asyncio.run(QAChain(
+        retriever,
+        StubGroq("Cedar Trial A reports +3 points [Doc 11, Page 2]."),
+    ).answer("What score change did Cedar Trial A report?"))
+
+    assert "+3 points [synthetic_cedar_a.pdf, Page 2]" in result["answer"]
+    assert result["citations"][0]["document_id"] == 11
+    assert result["citations"][0]["page_number"] == 2
+    retrieval_event = next(fields for event, fields in events if event == "rag_initial_retrieval")
+    assert retrieval_event["index_version"] is None
+    assert result["trace_id"]
+
+
+def test_qa_diagnostics_keep_index_version_when_retriever_exposes_it(monkeypatch):
+    import app.rag.qa_chain as qa_chain_module
+
+    events = []
+    monkeypatch.setattr(
+        qa_chain_module, "_log_trace",
+        lambda trace_id, event, **fields: events.append((event, fields)),
+    )
+    retriever = StubRetriever([{
+        "document_id": 11,
+        "filename": "synthetic_cedar_a.pdf",
+        "page_number": 2,
+        "text": "Reported score change: +3 points",
+        "score": 0.9,
+    }])
+    retriever.vector_store = SimpleNamespace(catalog_hash="catalog-version-123")
+    asyncio.run(QAChain(
+        retriever,
+        StubGroq("Cedar Trial A reports +3 points [Doc 11, Page 2]."),
+    ).answer("What score change did Cedar Trial A report?"))
+
+    retrieval_event = next(fields for event, fields in events if event == "rag_initial_retrieval")
+    assert retrieval_event["index_version"] == "catalog-version-123"
+
+
 def _cedar_enrollment_passages(*, include_a_table=False):
     passages = [
         {
@@ -91,6 +197,7 @@ def _cedar_enrollment_passages(*, include_a_table=False):
             "filename": "synthetic_cedar_a.pdf",
             "page_number": 1,
             "source_type": "text",
+            "chunk_id": "cedar-a-text",
             "text": "Synthetic Cedar Trial A\nEntity: Cedar Trial\nStudy ID: SYN-CEDAR-A\nField\nValue\nEnrollment",
             "score": 0.8,
         },
@@ -99,6 +206,7 @@ def _cedar_enrollment_passages(*, include_a_table=False):
             "filename": "synthetic_cedar_b.pdf",
             "page_number": 1,
             "source_type": "text",
+            "chunk_id": "cedar-b-text",
             "text": "Synthetic Cedar Trial B\nEntity: Cedar Trial\nStudy ID: SYN-CEDAR-B\nField\nValue\nEnrollment",
             "score": 0.75,
         },
@@ -107,6 +215,7 @@ def _cedar_enrollment_passages(*, include_a_table=False):
             "filename": "synthetic_cedar_b.pdf",
             "page_number": 1,
             "source_type": "table",
+            "chunk_id": "cedar-b-table",
             "text": "Field | Value\nEnrollment | 44",
             "score": 0.7,
         },
@@ -117,6 +226,7 @@ def _cedar_enrollment_passages(*, include_a_table=False):
             "filename": "synthetic_cedar_a.pdf",
             "page_number": 1,
             "source_type": "table",
+            "chunk_id": "cedar-a-table",
             "text": "Field | Value\nEnrollment | 40",
             "score": 0.65,
         })
@@ -321,6 +431,8 @@ def test_qa_expands_only_matching_cedar_table_rows_and_cites_both_sources(tmp_pa
     assert any(row["document_key"] == "synthetic_cedar_b.pdf"
                and row["page_number"] == 1 and row["source_type"] == "table"
                and "Enrollment | 44" in row["evidence_text"] for row in expanded_rows)
+    assert all(row.get("chunk_id") and row.get("source_type") in {"text", "table"}
+               for row in expanded_rows)
     diagnostic_predictions = make_prediction_document(
         answers, citations, retrieval, qa_evidence, top_k=5
     )
