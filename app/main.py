@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from loguru import logger
 
-from app.api.routes import documents, extraction, validation, review, research, exports
+from app.api.routes import auth, documents, extraction, validation, review, research, exports
 from app.config import settings
 from app.database.session import init_db
 from app.observability import reset_request_id, set_request_id
@@ -76,13 +76,16 @@ async def log_long_api_operations(request, call_next):
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    # Narrow CORS: never combine a wildcard origin with credentials. Only the
+    # configured Next.js frontend origin(s) may call the API with auth cookies/headers.
+    allow_origins=[origin.strip() for origin in settings.FRONTEND_ORIGIN.split(",") if origin.strip()],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
 )
 
 # Register routes
+app.include_router(auth.router, prefix="/api/auth", tags=["Auth"])
 app.include_router(documents.router, prefix="/api/documents", tags=["Documents"])
 app.include_router(extraction.router, prefix="/api/extraction", tags=["Extraction"])
 app.include_router(validation.router, prefix="/api/validation", tags=["Validation"])

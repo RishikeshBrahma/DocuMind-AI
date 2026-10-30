@@ -13,11 +13,15 @@ DocuMind-AI is an AI-powered platform for extracting structured data from PDFs, 
 - **Paper Comparison**: Compare research papers side-by-side
 - **Human Review**: Approve, edit, or reject extracted data with full audit trails
 - **Excel Export**: Download structured data as formatted Excel files
-- **Streamlit UI**: Interactive dashboard for all operations
+- **Next.js Web App**: Multi-user SaaS UI (`web/`) with Supabase Auth, workspaces, and role-based access control
 
 ## Quick Start
 
-Use the existing virtual environment from PowerShell:
+This project is now a monorepo: a **Next.js** web app (`web/`), a **Supabase**
+backend (Postgres + Auth + Storage + RLS), and the **FastAPI** AI service (`app/`).
+
+See **[doc/SETUP.md](doc/SETUP.md)** for the full, ordered setup (Supabase
+migrations → web env → FastAPI env → run/verify). The FastAPI service is started with:
 
 ```powershell
 cd C:\DocuMind-AI
@@ -85,15 +89,42 @@ No sample PDF was available in `evaluation/datasets` when this dataset was audit
 
 ## Architecture
 
-- **Backend**: FastAPI + SQLAlchemy + LangGraph
-- **AI**: Groq API (Llama 3.1)
-- **RAG**: Sentence Transformers + FAISS
-- **Frontend**: Streamlit
+- **Frontend**: Next.js 14 (App Router, TypeScript) + Supabase SSR
+- **Auth / DB / Storage / Realtime**: Supabase (Postgres with Row Level Security)
+- **AI service**: FastAPI + SQLAlchemy + LangGraph (Python)
+- **AI / LLM**: Groq
+- **RAG**: Sentence Transformers + FAISS (chunk embeddings also persist to pgvector)
 - **Export**: OpenPyXL
 
 ## Project Structure
 
 See the full directory layout in the project root.
+
+## Current status
+
+This repository is being transformed from a single-user FastAPI + Streamlit MVP
+into a secure multi-user SaaS. Implemented and **verified in this repo**:
+
+- **Security/tenancy foundation (code):** version-controlled Supabase migrations
+  (`supabase/migrations/`) defining users/profiles, personal + team workspaces,
+  memberships, invitations, documents, chunks (pgvector), chats, papers, sections,
+  versions, citations, comments, notifications, activity, jobs, and an admin audit
+  log — with Row Level Security on every private table, private Storage policies,
+  Realtime, and security-definer RPCs (`create_workspace`, `accept_invitation`,
+  `transfer_workspace_ownership`, `record_admin_access`).
+- **Backend auth (verified):** Supabase JWT verification in `app/core/security.py`,
+  a protected reference endpoint `/api/auth/me`, narrowed CORS, and passing tests
+  (`tests/test_security.py`, `tests/test_auth_reference.py`).
+- **Next.js app (builds):** `web/` compiles and builds clean (`tsc --noEmit` and
+  `next build`, 19 routes) with Supabase SSR auth, protected routes, dashboard,
+  document library + private-storage upload, and an evidence chat proxying to FastAPI.
+
+**Not yet done / requires your infrastructure:** running the Supabase migrations
+against a real project (no provisioned project/keys here), applying auth +
+per-user ownership to every remaining FastAPI AI router and migrating its SQLite
+persistence onto Postgres, the full paper-authoring wizard/editor with PDF/DOCX/
+LaTeX export, live realtime CRDT collaboration, and the browser/E2E security
+isolation tests. These are tracked as the next phases.
 
 ## License
 

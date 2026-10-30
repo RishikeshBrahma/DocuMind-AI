@@ -75,10 +75,10 @@ class DocumentSummarizer:
         self.retriever = Retriever(vector_store)
         self.parser = ResponseParser()
 
-    async def summarize_document(self, document_id: int) -> dict[str, Any]:
+    async def summarize_document(self, document_id: str) -> dict[str, Any]:
         """Generate a structured summary for a single document from retrieved evidence."""
         # Retrieve key passages for the document
-        passages = self.retriever.retrieve(
+        passages = await self.retriever.retrieve(
             query="overview abstract purpose methodology findings results conclusion limitations",
             top_k=6,
             document_ids=[document_id],
@@ -152,13 +152,13 @@ class DocumentSummarizer:
             "citations": citations,
         }
 
-    async def summarize_documents(self, document_ids: list[int]) -> dict[str, Any]:
+    async def summarize_documents(self, document_ids: list[str]) -> dict[str, Any]:
         """Summarize multiple documents independently, then synthesize cross-document insights."""
         if not document_ids:
             raise ValueError("At least one document ID is required for summarization.")
 
         # 1. Summarize each document independently preserving identity and evidence
-        summaries: dict[int, dict[str, Any]] = {}
+        summaries: dict[str, dict[str, Any]] = {}
         for doc_id in document_ids:
             summaries[doc_id] = await self.summarize_document(doc_id)
 
@@ -225,7 +225,7 @@ class DocumentSummarizer:
         return first_text[:200]
 
     @staticmethod
-    def _deterministic_findings(passages: list[dict], document_id: int) -> list[str]:
+    def _deterministic_findings(passages: list[dict], document_id: str) -> list[str]:
         """Extract key findings with page citations from passages."""
         findings = []
         for p in passages[:4]:
@@ -254,12 +254,12 @@ class DocumentSummarizer:
         return "Not reported"
 
     @staticmethod
-    def _deterministic_synthesis(summaries: dict[int, dict[str, Any]]) -> str:
+    def _deterministic_synthesis(summaries: dict[str, dict[str, Any]]) -> str:
         names = [s.get("filename", f"Doc {doc_id}") for doc_id, s in summaries.items()]
         return f"Comparison across {len(summaries)} documents: {', '.join(names)}."
 
     @staticmethod
-    def _deterministic_multi_synthesis(summaries: dict[int, dict[str, Any]]) -> tuple[str, list[str], list[str]]:
+    def _deterministic_multi_synthesis(summaries: dict[str, dict[str, Any]]) -> tuple[str, list[str], list[str]]:
         synthesis = f"Cross-document synthesis covering {len(summaries)} distinct documents."
         agreements = []
         disagreements = []

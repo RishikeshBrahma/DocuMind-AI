@@ -31,9 +31,7 @@ def get_embedding_model() -> EmbeddingModel:
     return EmbeddingModel()
 
 
+@lru_cache(maxsize=1)
 def get_vector_store() -> VectorStore:
-    """Get vector store instance."""
-    return VectorStore(
-        index_dir=str(settings.VECTOR_INDEX_DIR),
-        embedding_model=get_embedding_model(),
-    )
+    """Process-local Postgres/pgvector store sharing the cached embedding model."""
+    return VectorStore(embedding_model=get_embedding_model())

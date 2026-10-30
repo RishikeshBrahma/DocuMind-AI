@@ -9,7 +9,7 @@ def _normalise(text: str) -> str:
 
 def page_sources(document) -> list[dict[str, Any]]:
     """Return non-empty stored page sources, including table cells."""
-    metadata = document.metadata_json or {}
+    metadata = document.doc_metadata or {}
     pages = metadata.get("pages") or []
     result = []
     for fallback, page in enumerate(pages, start=1):
@@ -24,15 +24,6 @@ def page_sources(document) -> list[dict[str, Any]]:
         source = "\n".join(part for part in parts if part)
         if source.strip():
             result.append({"page_number": page.get("page_number", fallback), "text": source})
-    if not result and document.processed_text:
-        # Legacy processed documents may predate persisted per-page metadata.
-        chunks = re.split(r"(?m)^\[Page (\d+)\]\s*$", document.processed_text)
-        if len(chunks) > 1:
-            for index in range(1, len(chunks), 2):
-                if chunks[index + 1].strip():
-                    result.append({"page_number": int(chunks[index]), "text": chunks[index + 1].strip()})
-        else:
-            result.append({"page_number": None, "text": document.processed_text})
     return result
 
 

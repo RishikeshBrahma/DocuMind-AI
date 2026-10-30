@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import inspect
 import json
 from pathlib import Path
 import sys
@@ -42,19 +43,27 @@ class RecordingRetriever:
         self.last_results: list[dict] = []
         self.last_context_passages: list[dict] = []
 
-    def retrieve(self, *, query: str, top_k: int = 5, document_ids=None, min_score: float = 0.0):
-        self.last_results = self.delegate.retrieve(
-            query=query, top_k=top_k, document_ids=document_ids, min_score=min_score
+    async def retrieve(self, *, query: str, top_k: int = 5, document_ids=None,
+                       min_score: float = 0.0, workspace_ids=None):
+        results = self.delegate.retrieve(
+            query=query, top_k=top_k, document_ids=document_ids, min_score=min_score,
+            workspace_ids=workspace_ids,
         )
+        if inspect.isawaitable(results):
+            results = await results
+        self.last_results = results
         self.last_context_passages = []
         return self.last_results
 
-    def retrieve_table_evidence(self, field, document_ids, source_pages=None):
+    async def retrieve_table_evidence(self, field, document_ids, source_pages=None):
         """Preserve the delegate's narrow table lookup capability for QAChain."""
         lookup = getattr(self.delegate, "retrieve_table_evidence", None)
         if not callable(lookup):
             return []
-        return lookup(field, document_ids, source_pages=source_pages)
+        chunks = lookup(field, document_ids, source_pages=source_pages)
+        if inspect.isawaitable(chunks):
+            chunks = await chunks
+        return chunks
 
     def format_context(self, passages: list[dict]) -> str:
         self.last_context_passages = passages

@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from loguru import logger
 
 from app.dependencies import get_db, get_groq_client
+from app.core.security import CurrentUser, get_current_user
 from app.api.schemas.extraction import (
     ExtractionRequest,
     ExtractionResponse,
@@ -20,13 +21,14 @@ router = APIRouter()
 
 @router.post("/{document_id}/extract", response_model=ExtractionResponse)
 async def extract_data(
-    document_id: int,
+    document_id: str,
     request: ExtractionRequest = None,
     db: AsyncSession = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
 ):
-    """Trigger structured data extraction from a document."""
+    """Trigger structured data extraction from a document in the caller's scope."""
     doc_repo = DocumentRepository(db)
-    document = await doc_repo.get_document(document_id)
+    document = await doc_repo.get_document(document_id, owner_id=user.id, workspace_ids=user.workspace_ids)
     if not document:
         raise HTTPException(status_code=404, detail="Document not found.")
 
@@ -34,8 +36,9 @@ async def extract_data(
         document = await document_processor.process_document(db, document_id)
     if document is None:
         raise HTTPException(status_code=404, detail="Document not found.")
-    if document.status != "completed" or not document.processed_text:
-        processing = (document.metadata_json or {}).get("processing", {})
+    pages = (document.doc_metadata or {}).get("pages") or []
+    if document.status != "completed" or not pages:
+        processing = (document.doc_metadata or {}).get("processing", {})
         errors = processing.get("errors", [])
         detail = errors[0] if errors else f"Document processing status is '{document.status}'."
         raise HTTPException(status_code=422, detail=detail)
@@ -63,13 +66,16 @@ async def extract_data(
         document_id=document_id,
         extracted_data=result["data"],
         schema_type=schema_type,
+        workspace_id=document.workspace_id,
     )
     from app.database.repositories import AuditRepository
     await AuditRepository(db).log_action(
         document_id=document_id, action="extraction_created",
+        workspace_id=document.workspace_id,
         details={"extraction_id": extraction.id, "raw_data": result["data"],
                  "provenance": result["provenance"], "validation": result["validation"]},
     )
+    await db.commit()
     response = {"id": extraction.id, "document_id": extraction.document_id,
                 "schema_type": extraction.schema_type, "extracted_data": extraction.extracted_data,
                 "raw_extracted_data": result["data"], "reviewed_data": None,
@@ -82,10 +88,16 @@ async def extract_data(
 
 @router.get("/{document_id}/results", response_model=list[ExtractionResultResponse])
 async def get_extraction_results(
-    document_id: int,
+    document_id: str,
     db: AsyncSession = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
 ):
-    """Get extraction results for a document."""
+    """Get extraction results for a document in the caller's access scope."""
+    document = await DocumentRepository(db).get_document(
+        document_id, owner_id=user.id, workspace_ids=user.workspace_ids
+    )
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
     ext_repo = ExtractionRepository(db)
     results = await ext_repo.get_extractions(document_id)
     output = []

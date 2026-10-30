@@ -1,40 +1,23 @@
-"""DocuMind-AI Application Launcher."""
-import subprocess
-import sys
+"""DocuMind-AI FastAPI launcher.
+
+The public web app is the Next.js project in ``web/``. This launcher only starts
+the Python AI service that the Next.js app calls for PDF processing, RAG
+retrieval, structured extraction, and paper generation.
+"""
 import uvicorn
-from multiprocessing import Process
+
+from app.config import settings
 
 
 def start_api():
-    """Start the FastAPI backend server."""
+    """Start the FastAPI AI backend server on the configured host/port."""
     uvicorn.run(
         "app.main:app",
-        host="0.0.0.0",
-        port=8000,
+        host=settings.API_HOST,
+        port=settings.API_PORT,
         reload=True,
     )
 
 
-def start_ui():
-    """Start the Streamlit frontend."""
-    subprocess.run(
-        [sys.executable, "-m", "streamlit", "run", "app/ui/Home.py",
-         "--server.port", "8501"],
-        check=True,
-    )
-
-
 if __name__ == "__main__":
-    api_process = Process(target=start_api)
-    ui_process = Process(target=start_ui)
-
-    api_process.start()
-    ui_process.start()
-
-    try:
-        api_process.join()
-        ui_process.join()
-    except KeyboardInterrupt:
-        api_process.terminate()
-        ui_process.terminate()
-        print("\nShutdown complete.")
+    start_api()

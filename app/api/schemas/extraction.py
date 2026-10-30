@@ -12,8 +12,8 @@ class ExtractionRequest(BaseModel):
 
 class ExtractionResponse(BaseModel):
     """Response schema for an extraction."""
-    id: int
-    document_id: int
+    id: str
+    document_id: str
     schema_type: str
     extracted_data: dict[str, Any]
     raw_extracted_data: dict[str, Any] = Field(default_factory=dict)
@@ -30,8 +30,8 @@ class ExtractionResponse(BaseModel):
 
 class ExtractionResultResponse(BaseModel):
     """Response schema for extraction result details."""
-    id: int
-    document_id: int
+    id: str
+    document_id: str
     schema_type: str
     extracted_data: dict[str, Any]
     raw_extracted_data: dict[str, Any] = Field(default_factory=dict)

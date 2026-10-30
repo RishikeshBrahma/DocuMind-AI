@@ -5,11 +5,11 @@ from pydantic import BaseModel, Field
 
 class DocumentResponse(BaseModel):
     """Response schema for a document."""
-    id: int
+    id: str
     filename: str
-    file_path: str
-    file_size: int
-    status: str = "uploaded"
+    storage_path: str | None = None
+    size_bytes: int = 0
+    status: str = "queued"
     progress: float = 0.0
     page_count: int | None = None
     processing_error: str | None = None
@@ -28,7 +28,7 @@ class DocumentListResponse(BaseModel):
 
 class DocumentStatusResponse(BaseModel):
     """Response schema for document status."""
-    document_id: int
+    document_id: str
     status: str
     progress: float
     processing_error: str | None = None
@@ -44,5 +44,5 @@ class ValidationIssue(BaseModel):
 
 class ValidationIssuesResponse(BaseModel):
     """Response schema for validation issues."""
-    document_id: int
+    document_id: str
     issues: list[ValidationIssue]

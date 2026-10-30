@@ -1,7 +1,6 @@
 """Tests for explicit conflict decisions and evidence-aware workbook exports."""
 import asyncio
 from io import BytesIO
-import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -9,35 +8,22 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlalchemy.pool import NullPool
+from sqlalchemy import select
 
 from app.api.routes import exports as export_routes
 from app.api.routes import validation as validation_routes
 from app.config import settings
-from app.database.models import AuditLog, Base, Document, Extraction
+from app.core.security import CurrentUser, get_current_user
+from app.database.models import AuditLog, Document, Extraction
 from app.dependencies import get_db
 from app.export.excel_exporter import ExcelExporter
 
 
-@pytest.fixture
-def session_factory(tmp_path):
-    engine = create_async_engine(
-        f"sqlite+aiosqlite:///{tmp_path / 'workflow.sqlite'}", poolclass=NullPool
-    )
-    factory = async_sessionmaker(engine, expire_on_commit=False)
-
-    async def setup():
-        async with engine.begin() as connection:
-            await connection.run_sync(Base.metadata.create_all)
-
-    asyncio.run(setup())
-    yield factory
-    asyncio.run(engine.dispose())
+def _tenant(make_tenant):
+    return asyncio.run(make_tenant())
 
 
-@pytest.fixture
-def client(session_factory, tmp_path, monkeypatch):
+def _client_for(session_factory, user_id, tmp_path, monkeypatch):
     async def override_db():
         async with session_factory() as session:
             try:
@@ -52,11 +38,13 @@ def client(session_factory, tmp_path, monkeypatch):
     app.include_router(validation_routes.router, prefix="/api/validation")
     app.include_router(export_routes.router, prefix="/api/exports")
     app.dependency_overrides[get_db] = override_db
-    with TestClient(app) as test_client:
-        yield test_client
+    app.dependency_overrides[get_current_user] = lambda: CurrentUser(
+        id=user_id, email="owner@example.com", role=None, claims={}
+    )
+    return TestClient(app)
 
 
-def add_same_entity_records(factory):
+def add_same_entity_records(factory, workspace_id, owner_id):
     async def add():
         async with factory() as session:
             ids = []
@@ -65,19 +53,22 @@ def add_same_entity_records(factory):
                 ("研究 two.pdf", ["Bob"], 4, "Bob authored the work."),
             ):
                 document = Document(
-                    filename=filename, file_path="unused.pdf", status="completed", page_count=page,
-                    metadata_json={"pages": [{"page_number": page, "text": evidence}]},
+                    filename=filename, workspace_id=workspace_id, owner_id=owner_id,
+                    status="completed", page_count=page,
+                    doc_metadata={"pages": [{"page_number": page, "text": evidence}]},
                 )
                 session.add(document)
                 await session.flush()
                 extraction = Extraction(
-                    document_id=document.id, schema_type="research_paper",
+                    document_id=document.id, workspace_id=workspace_id,
+                    schema_type="research_paper",
                     extracted_data={"title": "Shared Paper", "doi": "10.1000/shared", "authors": authors},
                 )
                 session.add(extraction)
                 await session.flush()
                 session.add(AuditLog(
-                    document_id=document.id, action="extraction_created", reviewer="anonymous",
+                    document_id=document.id, workspace_id=workspace_id,
+                    action="extraction_created", reviewer="anonymous",
                     details={
                         "extraction_id": extraction.id,
                         "raw_data": extraction.extracted_data,
@@ -96,64 +87,76 @@ def add_same_entity_records(factory):
     return asyncio.run(add())
 
 
-def test_explicit_resolution_is_visible_and_does_not_overwrite_claims(client, session_factory):
-    (doc_a, _), (doc_b, _) = add_same_entity_records(session_factory)
-    response = client.post("/api/validation/conflicts", json=[doc_a, doc_b])
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["identity_ambiguities"] == []
-    conflict = next(item for item in payload["conflicts"] if item["field"] == "authors")
-    assert conflict["status"] == "unresolved"
-    assert conflict["claims"][0]["filename"] == "研究 one.pdf"
-    assert conflict["claims"][0]["page_number"] == 2
-    assert conflict["claims"][1]["verification_status"] == "verified"
+def test_explicit_resolution_is_visible_and_does_not_overwrite_claims(session_factory, make_tenant, tmp_path, monkeypatch):
+    tenant = _tenant(make_tenant)
+    client = _client_for(session_factory, tenant["user_id"], tmp_path, monkeypatch)
+    (doc_a, _), (doc_b, _) = add_same_entity_records(session_factory, tenant["workspace_id"], tenant["user_id"])
+    with client:
+        response = client.post("/api/validation/conflicts", json=[doc_a, doc_b])
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["identity_ambiguities"] == []
+        conflict = next(item for item in payload["conflicts"] if item["field"] == "authors")
+        assert conflict["status"] == "unresolved"
+        assert conflict["claims"][0]["filename"] == "研究 one.pdf"
+        assert conflict["claims"][0]["page_number"] == 2
+        assert conflict["claims"][1]["verification_status"] == "verified"
 
-    resolved = client.post(
-        f"/api/validation/conflicts/{conflict['conflict_id']}/resolve",
-        json={"decision": "accept_claim", "selected_document_id": doc_a, "reviewer": "reviewer-1"},
-    )
-    assert resolved.status_code == 200
-    refreshed = client.post("/api/validation/conflicts", json=[doc_a, doc_b]).json()
-    resolved_conflict = next(item for item in refreshed["conflicts"] if item["field"] == "authors")
-    assert resolved_conflict["status"] == "resolved"
-    assert resolved_conflict["resolution"]["selected_document_id"] == doc_a
+        resolved = client.post(
+            f"/api/validation/conflicts/{conflict['conflict_id']}/resolve",
+            json={"decision": "accept_claim", "selected_document_id": doc_a, "reviewer": "reviewer-1"},
+        )
+        assert resolved.status_code == 200
+        refreshed = client.post("/api/validation/conflicts", json=[doc_a, doc_b]).json()
+        resolved_conflict = next(item for item in refreshed["conflicts"] if item["field"] == "authors")
+        assert resolved_conflict["status"] == "resolved"
+        assert resolved_conflict["resolution"]["selected_document_id"] == doc_a
 
-    custom = client.post(
-        f"/api/validation/conflicts/{conflict['conflict_id']}/resolve",
-        json={"decision": "custom_value", "value": "Manual decision"},
-    )
-    assert custom.status_code == 200
-    assert custom.json()["resolution"]["resolution_evidence_status"] == "unverified"
+        custom = client.post(
+            f"/api/validation/conflicts/{conflict['conflict_id']}/resolve",
+            json={"decision": "custom_value", "value": "Manual decision"},
+        )
+        assert custom.status_code == 200
+        assert custom.json()["resolution"]["resolution_evidence_status"] == "unverified"
 
-    exported = client.get(f"/api/exports/{doc_a}/excel")
-    assert exported.status_code == 200
-    workbook = load_workbook(BytesIO(exported.content))
-    assert workbook["Conflicts"].cell(2, 4).value == "resolved"
-    assert {workbook["Source Documents"].cell(row, 1).value for row in range(2, 4)} == {doc_a, doc_b}
+        exported = client.get(f"/api/exports/{doc_a}/excel")
+        assert exported.status_code == 200
+        workbook = load_workbook(BytesIO(exported.content))
+        assert workbook["Conflicts"].cell(2, 4).value == "resolved"
+        assert {workbook["Source Documents"].cell(row, 1).value for row in range(2, 4)} == {doc_a, doc_b}
 
     async def read_originals():
         async with session_factory() as session:
             rows = (await session.execute(
-                __import__("sqlalchemy").select(Extraction).order_by(Extraction.document_id)
+                select(Extraction).order_by(Extraction.document_id)
             )).scalars().all()
             return [row.extracted_data["authors"] for row in rows]
     assert asyncio.run(read_originals()) == [["Alice"], ["Bob"]]
 
 
-def test_api_reports_same_title_with_conflicting_identifiers_as_ambiguous(client, session_factory):
+def test_api_reports_same_title_with_conflicting_identifiers_as_ambiguous(session_factory, make_tenant, tmp_path, monkeypatch):
+    tenant = _tenant(make_tenant)
+
     async def add_ambiguous_pair():
         async with session_factory() as session:
             ids = []
             for filename, trial_id in (("ambiguous-a.pdf", "TRIAL-A"), ("ambiguous-b.pdf", "TRIAL-B")):
-                document = Document(filename=filename, file_path=filename, status="completed", page_count=1)
+                document = Document(
+                    filename=filename, workspace_id=tenant["workspace_id"], owner_id=tenant["user_id"],
+                    status="completed", page_count=1,
+                )
                 session.add(document)
                 await session.flush()
                 values = {"title": "Repeated Trial Report", "trial_id": trial_id, "enrollment": 10}
-                extraction = Extraction(document_id=document.id, schema_type="clinical_trial", extracted_data=values)
+                extraction = Extraction(
+                    document_id=document.id, workspace_id=tenant["workspace_id"],
+                    schema_type="clinical_trial", extracted_data=values,
+                )
                 session.add(extraction)
                 await session.flush()
                 session.add(AuditLog(
-                    document_id=document.id, action="extraction_created", reviewer="anonymous",
+                    document_id=document.id, workspace_id=tenant["workspace_id"],
+                    action="extraction_created", reviewer="anonymous",
                     details={"extraction_id": extraction.id, "raw_data": values, "provenance": {}, "validation": {}},
                 ))
                 ids.append(document.id)
@@ -161,14 +164,16 @@ def test_api_reports_same_title_with_conflicting_identifiers_as_ambiguous(client
             return ids
 
     document_ids = asyncio.run(add_ambiguous_pair())
-    response = client.post("/api/validation/conflicts", json=document_ids)
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["conflicts"] == []
-    assert payload["ambiguous"] == 1
-    ambiguity = payload["identity_ambiguities"][0]
-    assert ambiguity["status"] == "ambiguous"
-    assert "stable identifiers disagree" in ambiguity["reason"]
+    client = _client_for(session_factory, tenant["user_id"], tmp_path, monkeypatch)
+    with client:
+        response = client.post("/api/validation/conflicts", json=document_ids)
+        assert response.status_code == 200
+        payload = response.json()
+        assert payload["conflicts"] == []
+        assert payload["ambiguous"] == 1
+        ambiguity = payload["identity_ambiguities"][0]
+        assert ambiguity["status"] == "ambiguous"
+        assert "stable identifiers disagree" in ambiguity["reason"]
 
 
 def test_workbook_sheets_export_original_reviewed_evidence_unicode_and_safe_values(tmp_path):
@@ -225,8 +230,51 @@ def test_empty_export_has_all_sheets_and_unique_non_overwriting_filenames(tmp_pa
     assert list(tmp_path.glob("*.xlsx")) == [Path(first), Path(second)] or set(tmp_path.glob("*.xlsx")) == {Path(first), Path(second)}
 
 
-def test_batch_api_returns_empty_workbook_when_no_ids_match(client):
-    response = client.get("/api/exports/batch/excel?document_ids=999")
-    assert response.status_code == 200
-    assert response.headers["content-type"] == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-    assert "batch_extraction_" in response.headers["content-disposition"]
+def test_batch_api_returns_empty_workbook_when_no_ids_match(session_factory, make_tenant, tmp_path, monkeypatch):
+    tenant = _tenant(make_tenant)
+    client = _client_for(session_factory, tenant["user_id"], tmp_path, monkeypatch)
+    with client:
+        response = client.get("/api/exports/batch/excel?document_ids=999")
+        assert response.status_code == 200
+        assert response.headers["content-type"] == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        assert "batch_extraction_" in response.headers["content-disposition"]
+
+
+def test_conflict_and_export_ignore_documents_owned_by_other_tenants(session_factory, make_tenant, tmp_path, monkeypatch):
+    """Tenant isolation: another owner's document must never appear in the caller's scope."""
+    owner = _tenant(make_tenant)
+    foreign = _tenant(make_tenant)
+    (doc_a, _), (doc_b, _) = add_same_entity_records(session_factory, owner["workspace_id"], owner["user_id"])
+
+    async def add_foreign_record():
+        async with session_factory() as session:
+            document = Document(
+                filename="foreign.pdf", workspace_id=foreign["workspace_id"], owner_id=foreign["user_id"],
+                status="completed", page_count=1,
+                doc_metadata={"pages": [{"page_number": 1, "text": "Foreign evidence."}]},
+            )
+            session.add(document)
+            await session.flush()
+            extraction = Extraction(
+                document_id=document.id, workspace_id=foreign["workspace_id"],
+                schema_type="research_paper",
+                extracted_data={"title": "Shared Paper", "doi": "10.1000/shared", "authors": ["Mallory"]},
+            )
+            session.add(extraction)
+            await session.commit()
+            return document.id
+
+    foreign_id = asyncio.run(add_foreign_record())
+
+    client = _client_for(session_factory, owner["user_id"], tmp_path, monkeypatch)
+    with client:
+        assert client.get(f"/api/exports/{foreign_id}/excel").status_code == 404
+        response = client.post("/api/validation/conflicts", json=[doc_a, foreign_id])
+        assert response.status_code == 400
+        payload = client.post("/api/validation/conflicts", json=[doc_a, doc_b]).json()
+        authors_claim_values = {
+            tuple(claim["value"]) if isinstance(claim["value"], list) else claim["value"]
+            for conflict in payload["conflicts"] if conflict["field"] == "authors"
+            for claim in conflict["claims"]
+        }
+        assert ("Mallory",) not in authors_claim_values

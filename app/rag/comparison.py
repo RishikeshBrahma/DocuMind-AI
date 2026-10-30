@@ -23,14 +23,14 @@ class PaperComparison:
         self.retriever = Retriever(vector_store)
         self.parser = ResponseParser()
 
-    async def compare(self, document_ids: list[int], aspects: list[str] | None = None) -> dict:
+    async def compare(self, document_ids: list[str], aspects: list[str] | None = None) -> dict:
         aspects = aspects or DEFAULT_ASPECTS
         sources: dict[str, dict] = {}
         per_doc_aspects: dict[str, dict[str, list[str]]] = {}
         for doc_id in document_ids:
             per_doc_aspects[str(doc_id)] = {}
             for aspect in aspects:
-                passages = self.retriever.retrieve(
+                passages = await self.retriever.retrieve(
                     query=f"{aspect.replace('_', ' ')} reported by the research paper",
                     top_k=3, document_ids=[doc_id],
                 )
@@ -79,9 +79,9 @@ class PaperComparison:
                     valid_refs = [ref for ref in claim.get("source_ids", [])
                                   if ref in sources and ref in per_doc_aspects[doc_id][aspect]]
                     text = claim.get("claim") if valid_refs else None
-                    summaries[int(doc_id)] = text or "Not reported"
+                    summaries[doc_id] = text or "Not reported"
                     claim_citations[doc_id] = [self._citation(ref, sources[ref]) for ref in valid_refs]
-                    raw_by_doc[doc_id][aspect] = summaries[int(doc_id)]
+                    raw_by_doc[doc_id][aspect] = summaries[doc_id]
 
                 similarities = self._supported_claims(item.get("similarities", []), sources)
                 differences = self._supported_claims(item.get("differences", []), sources)
@@ -95,7 +95,7 @@ class PaperComparison:
             for aspect in aspects:
                 result_aspects.append({
                     "aspect": aspect,
-                    "summaries": {int(doc_id): "Not reported" for doc_id in map(str, document_ids)},
+                    "summaries": {doc_id: "Not reported" for doc_id in map(str, document_ids)},
                     "similarities": [], "differences": [],
                     "claim_citations": {doc_id: [] for doc_id in map(str, document_ids)},
                 })

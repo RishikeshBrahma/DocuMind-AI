@@ -1,43 +1,37 @@
-"""Offline tests for structured extraction, evidence, errors, and review history."""
+"""Offline tests for structured extraction, evidence, errors, and review history.
+
+Persistence runs on Supabase Postgres; these tests are backed by the shared
+``session_factory``/``make_tenant`` fixtures in ``conftest.py`` and skip unless
+``TEST_DATABASE_URL`` points at a migrated database.
+"""
 import asyncio
 import json
 from types import SimpleNamespace
+from uuid import uuid4
 
 import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from groq import APITimeoutError, RateLimitError
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlalchemy.pool import NullPool
 
-from app.ai.extraction_chain import ExtractionChain
 from app.ai.evidence import build_provenance
 from app.api.routes import extraction as extraction_routes
 from app.config import settings
-from app.database.models import AuditLog, Base, Document, Extraction
+from app.core.security import CurrentUser, get_current_user
+from app.database.models import AuditLog, Document, Extraction
 from app.dependencies import get_db
 from app.review.review_service import ReviewService
 
 
 @pytest.fixture
-def session_factory(tmp_path):
-    engine = create_async_engine(
-        f"sqlite+aiosqlite:///{tmp_path / 'extraction.sqlite'}", poolclass=NullPool
-    )
-    factory = async_sessionmaker(engine, expire_on_commit=False)
-
-    async def create_tables():
-        async with engine.begin() as connection:
-            await connection.run_sync(Base.metadata.create_all)
-
-    asyncio.run(create_tables())
-    yield factory
-    asyncio.run(engine.dispose())
+def tenant(make_tenant):
+    """A single owner + workspace provisioned in the migrated Postgres test DB."""
+    return asyncio.run(make_tenant("personal"))
 
 
 @pytest.fixture
-def api_context(session_factory, monkeypatch):
+def api_context(session_factory, tenant, monkeypatch):
     async def override_db():
         async with session_factory() as session:
             try:
@@ -50,19 +44,23 @@ def api_context(session_factory, monkeypatch):
     app = FastAPI()
     app.include_router(extraction_routes.router, prefix="/api/extraction")
     app.dependency_overrides[get_db] = override_db
+    app.dependency_overrides[get_current_user] = lambda: CurrentUser(
+        id=tenant["user_id"], email="owner@example.com", role=None, claims={},
+        workspace_ids=frozenset({tenant["workspace_id"]}),
+    )
     monkeypatch.setattr(settings, "GROQ_API_KEY", "test-key")
     with TestClient(app) as client:
         yield client
 
 
-def add_document(factory, *, status="completed", pages=None):
+def add_document(factory, tenant, *, status="completed", pages=None):
     async def create():
         async with factory() as session:
             document = Document(
-                filename="paper.pdf", file_path="unused.pdf", status=status,
-                processed_text="\n".join(f"[Page {p['page_number']}]\n{p['text']}" for p in (pages or [])),
+                filename="paper.pdf", title="paper.pdf", status=status,
+                workspace_id=tenant["workspace_id"], owner_id=tenant["user_id"],
                 page_count=len(pages or []),
-                metadata_json={"pages": pages or [], "processing": {"status": status, "errors": []}},
+                doc_metadata={"pages": pages or [], "processing": {"status": status, "errors": []}},
             )
             session.add(document)
             await session.commit()
@@ -83,12 +81,12 @@ class MockGroq:
         return self.response
 
 
-def test_page_boundaries_evidence_and_missing_fields_are_returned(api_context, session_factory, monkeypatch):
+def test_page_boundaries_evidence_and_missing_fields_are_returned(api_context, session_factory, tenant, monkeypatch):
     pages = [
         {"page_number": 1, "text": "Background and prior work."},
         {"page_number": 2, "text": "Title: Reliable Retrieval Study", "tables": [{"headers": ["DOI"], "rows": [["10.5555/123"]]}]},
     ]
-    document_id = add_document(session_factory, pages=pages)
+    document_id = add_document(session_factory, tenant, pages=pages)
     model = MockGroq(json.dumps({
         "title": "Reliable Retrieval Study", "abstract": None, "doi": "10.5555/123",
         "_evidence": {"title": {"page_number": 99, "snippet": "Title: Reliable Retrieval Study"},
@@ -112,7 +110,7 @@ def test_page_boundaries_evidence_and_missing_fields_are_returned(api_context, s
 
 def test_unverifiable_model_value_has_no_fabricated_evidence():
     document = SimpleNamespace(
-        id=7, filename="x.pdf", processed_text="", metadata_json={"pages": [
+        id=str(uuid4()), filename="x.pdf", doc_metadata={"pages": [
             {"page_number": 1, "text": "Source says a different value."}
         ]},
     )
@@ -123,21 +121,33 @@ def test_unverifiable_model_value_has_no_fabricated_evidence():
 
 
 def test_missing_document_returns_404(api_context):
-    response = api_context.post("/api/extraction/9999/extract", json={})
+    response = api_context.post(f"/api/extraction/{uuid4()}/extract", json={})
     assert response.status_code == 404
 
 
+def test_document_owned_by_another_tenant_is_not_found(api_context, session_factory, make_tenant):
+    """Tenant isolation: a caller must not reach (or even see) another owner's document."""
+    other_tenant = asyncio.run(make_tenant("team"))
+    other_document_id = add_document(
+        session_factory, other_tenant, pages=[{"page_number": 1, "text": "Private content."}],
+    )
+    response = api_context.post(f"/api/extraction/{other_document_id}/extract", json={})
+    assert response.status_code == 404
+    results = api_context.get(f"/api/extraction/{other_document_id}/results")
+    assert results.status_code == 404
+
+
 @pytest.mark.parametrize("body", ["not json", "[]"])
-def test_malformed_or_non_object_model_output_is_reported(api_context, session_factory, monkeypatch, body):
-    document_id = add_document(session_factory, pages=[{"page_number": 1, "text": "Some content."}])
+def test_malformed_or_non_object_model_output_is_reported(api_context, session_factory, tenant, monkeypatch, body):
+    document_id = add_document(session_factory, tenant, pages=[{"page_number": 1, "text": "Some content."}])
     monkeypatch.setattr(extraction_routes, "get_groq_client", lambda: MockGroq(body))
     response = api_context.post(f"/api/extraction/{document_id}/extract", json={})
     assert response.status_code == 502
     assert "malformed JSON" in response.json()["detail"]
 
 
-def test_missing_required_field_remains_visible_in_validation(api_context, session_factory, monkeypatch):
-    document_id = add_document(session_factory, pages=[{"page_number": 1, "text": "Only abstract content."}])
+def test_missing_required_field_remains_visible_in_validation(api_context, session_factory, tenant, monkeypatch):
+    document_id = add_document(session_factory, tenant, pages=[{"page_number": 1, "text": "Only abstract content."}])
     monkeypatch.setattr(extraction_routes, "get_groq_client", lambda: MockGroq('{"abstract":"Only abstract content."}'))
     response = api_context.post(f"/api/extraction/{document_id}/extract", json={})
     assert response.status_code == 200
@@ -147,8 +157,8 @@ def test_missing_required_field_remains_visible_in_validation(api_context, sessi
     assert response.json()["provenance"]["title"]["verification_status"] == "not_found"
 
 
-def test_invalid_field_type_is_reported_by_schema_validation(api_context, session_factory, monkeypatch):
-    document_id = add_document(session_factory, pages=[{"page_number": 1, "text": "A source page."}])
+def test_invalid_field_type_is_reported_by_schema_validation(api_context, session_factory, tenant, monkeypatch):
+    document_id = add_document(session_factory, tenant, pages=[{"page_number": 1, "text": "A source page."}])
     monkeypatch.setattr(extraction_routes, "get_groq_client", lambda: MockGroq('{"title": 17}'))
     response = api_context.post(f"/api/extraction/{document_id}/extract", json={})
     assert response.status_code == 200
@@ -160,15 +170,15 @@ def test_invalid_field_type_is_reported_by_schema_validation(api_context, sessio
     (APITimeoutError(request=httpx.Request("POST", "https://api.groq.com")), 504),
     (RateLimitError("limited", response=httpx.Response(429, request=httpx.Request("POST", "https://api.groq.com")), body=None), 429),
 ])
-def test_provider_timeout_and_rate_limit(api_context, session_factory, monkeypatch, error, expected):
-    document_id = add_document(session_factory, pages=[{"page_number": 1, "text": "Some content."}])
+def test_provider_timeout_and_rate_limit(api_context, session_factory, tenant, monkeypatch, error, expected):
+    document_id = add_document(session_factory, tenant, pages=[{"page_number": 1, "text": "Some content."}])
     monkeypatch.setattr(extraction_routes, "get_groq_client", lambda: MockGroq(error=error))
     response = api_context.post(f"/api/extraction/{document_id}/extract", json={})
     assert response.status_code == expected
 
 
-def test_missing_api_key_is_clear_and_does_not_construct_client(api_context, session_factory, monkeypatch):
-    document_id = add_document(session_factory, pages=[{"page_number": 1, "text": "Some content."}])
+def test_missing_api_key_is_clear_and_does_not_construct_client(api_context, session_factory, tenant, monkeypatch):
+    document_id = add_document(session_factory, tenant, pages=[{"page_number": 1, "text": "Some content."}])
     monkeypatch.setattr(settings, "GROQ_API_KEY", "")
     monkeypatch.setattr(extraction_routes, "get_groq_client", lambda: pytest.fail("client must not be created"))
     response = api_context.post(f"/api/extraction/{document_id}/extract", json={})
@@ -176,13 +186,15 @@ def test_missing_api_key_is_clear_and_does_not_construct_client(api_context, ses
     assert "not configured" in response.json()["detail"]
 
 
-def test_failed_processing_stops_before_groq(api_context, session_factory, monkeypatch):
-    document_id = add_document(session_factory, status="failed", pages=[])
+def test_failed_processing_stops_before_groq(api_context, session_factory, tenant, monkeypatch):
+    document_id = add_document(session_factory, tenant, status="failed", pages=[])
 
     class FailedProcessor:
         async def process_document(self, db, ignored):
-            return SimpleNamespace(status="failed", processed_text=None,
-                                   metadata_json={"processing": {"errors": ["OCR unavailable"]}})
+            return SimpleNamespace(
+                status="failed",
+                doc_metadata={"pages": [], "processing": {"errors": ["OCR unavailable"]}},
+            )
 
     monkeypatch.setattr(extraction_routes, "document_processor", FailedProcessor())
     monkeypatch.setattr(extraction_routes, "get_groq_client", lambda: pytest.fail("Groq must not be called"))
@@ -191,19 +203,21 @@ def test_failed_processing_stops_before_groq(api_context, session_factory, monke
     assert response.json()["detail"] == "OCR unavailable"
 
 
-def test_review_edit_keeps_raw_value_and_marks_corrected_value_unverified(session_factory):
+def test_review_edit_keeps_raw_value_and_marks_corrected_value_unverified(session_factory, tenant):
     pages = [{"page_number": 1, "text": "The source title is Original Title."}]
     async def exercise():
         async with session_factory() as session:
-            document = Document(filename="paper.pdf", file_path="unused.pdf", status="completed",
-                                processed_text="", metadata_json={"pages": pages})
+            document = Document(filename="paper.pdf", title="paper.pdf", status="completed",
+                                workspace_id=tenant["workspace_id"], owner_id=tenant["user_id"],
+                                page_count=1, doc_metadata={"pages": pages})
             session.add(document)
             await session.flush()
-            extraction = Extraction(document_id=document.id, schema_type="default",
-                                    extracted_data={"title": "Original Title"})
+            extraction = Extraction(document_id=document.id, workspace_id=tenant["workspace_id"],
+                                    schema_type="default", extracted_data={"title": "Original Title"})
             session.add(extraction)
             await session.flush()
-            session.add(AuditLog(document_id=document.id, action="extraction_created", reviewer="anonymous",
+            session.add(AuditLog(document_id=document.id, workspace_id=tenant["workspace_id"],
+                                 action="extraction_created", reviewer="anonymous",
                                  details={"extraction_id": extraction.id,
                                           "raw_data": {"title": "Original Title"},
                                           "provenance": {"title": {"raw_value": "Original Title", "normalized_value": "Original Title", "source_document_id": document.id, "source_filename": "paper.pdf", "page_number": 1, "evidence_snippet": "Original Title", "verification_status": "verified"}}}))

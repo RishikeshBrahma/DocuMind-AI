@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 class Citation(BaseModel):
     """A citation linking an answer to a source."""
-    document_id: int
+    document_id: str
     document_name: str
     page_number: int
     text_snippet: str
@@ -15,7 +15,7 @@ class Citation(BaseModel):
 class QuestionRequest(BaseModel):
     """Request schema for asking a question."""
     question: str = Field(..., description="The question to answer")
-    document_ids: list[int] | None = Field(default=None, description="Limit to specific documents")
+    document_ids: list[str] | None = Field(default=None, description="Limit to specific documents")
     top_k: int = Field(default=5, ge=1, le=20, description="Number of passages to retrieve")
     conversation_history: list[dict[str, str]] | None = Field(
         default=None, description="Prior conversation messages [{'role': 'user'|'assistant', 'content': '...'}]"
@@ -60,7 +60,7 @@ class IndexBuildJobStatus(BaseModel):
 
 
 class SingleDocumentSummary(BaseModel):
-    document_id: int
+    document_id: str
     filename: str
     overview: str
     key_findings: list[str] = Field(default_factory=list)
@@ -69,12 +69,12 @@ class SingleDocumentSummary(BaseModel):
 
 
 class SummarizeRequest(BaseModel):
-    document_ids: list[int] = Field(..., description="Documents to summarize")
+    document_ids: list[str] = Field(..., description="Documents to summarize")
 
 
 class SummarizeResponse(BaseModel):
-    document_ids: list[int]
-    summaries: dict[int, SingleDocumentSummary]
+    document_ids: list[str]
+    summaries: dict[str, SingleDocumentSummary]
     cross_document_synthesis: str | None = None
     agreements: list[str] = Field(default_factory=list)
     disagreements: list[str] = Field(default_factory=list)
@@ -82,7 +82,7 @@ class SummarizeResponse(BaseModel):
 
 class ComparisonRequest(BaseModel):
     """Request schema for paper comparison."""
-    document_ids: list[int] = Field(..., description="Documents to compare")
+    document_ids: list[str] = Field(..., description="Documents to compare")
     aspects: list[str] | None = Field(
         default=None,
         description="Aspects to compare (e.g., methodology, results, conclusions)",
@@ -92,7 +92,7 @@ class ComparisonRequest(BaseModel):
 class ComparisonAspect(BaseModel):
     """Comparison result for a single aspect."""
     aspect: str
-    summaries: dict[int, str]  # document_id -> summary
+    summaries: dict[str, str]  # document_id -> summary
     similarities: list[str]
     differences: list[str]
     claim_citations: dict[str, list[Citation]] = Field(default_factory=dict)
@@ -100,6 +100,6 @@ class ComparisonAspect(BaseModel):
 
 class ComparisonResponse(BaseModel):
     """Response schema for paper comparison."""
-    document_ids: list[int]
+    document_ids: list[str]
     aspects: list[ComparisonAspect]
     overall_summary: str

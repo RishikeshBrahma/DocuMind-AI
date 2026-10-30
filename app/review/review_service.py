@@ -19,7 +19,7 @@ class ReviewService:
         self.ext_repo = ExtractionRepository(db)
         self.audit_repo = AuditRepository(db)
 
-    async def get_review_data(self, document_id: int) -> dict | None:
+    async def get_review_data(self, document_id: str) -> dict | None:
         """Get extraction data ready for review."""
         extraction = await self.ext_repo.get_latest_extraction(document_id)
         if not extraction:
@@ -38,7 +38,7 @@ class ReviewService:
             "created_at": str(extraction.created_at),
         }
 
-    async def approve(self, document_id: int, reviewer: str = "anonymous") -> dict:
+    async def approve(self, document_id: str, reviewer: str = "anonymous") -> dict:
         """Approve extracted data."""
         extraction = await self.ext_repo.get_latest_extraction(document_id)
         if not extraction:
@@ -54,7 +54,7 @@ class ReviewService:
         return {"status": "approved", "document_id": document_id}
 
     async def reject(
-        self, document_id: int, reason: str = "", reviewer: str = "anonymous"
+        self, document_id: str, reason: str = "", reviewer: str = "anonymous"
     ) -> dict:
         """Reject extracted data."""
         extraction = await self.ext_repo.get_latest_extraction(document_id)
@@ -71,7 +71,7 @@ class ReviewService:
         return {"status": "rejected", "document_id": document_id, "reason": reason}
 
     async def edit(
-        self, document_id: int, edits: dict[str, Any], reviewer: str = "anonymous"
+        self, document_id: str, edits: dict[str, Any], reviewer: str = "anonymous"
     ) -> dict:
         """Edit extracted data."""
         extraction = await self.ext_repo.get_latest_extraction(document_id)
@@ -118,6 +118,6 @@ class ReviewService:
         )
         return {"status": "edited", "document_id": document_id, "updated_fields": list(edits.keys())}
 
-    async def get_audit_trail(self, document_id: int) -> list[dict]:
+    async def get_audit_trail(self, document_id: str) -> list[dict]:
         """Get the full audit trail for a document."""
         return await self.audit_repo.get_trail(document_id)

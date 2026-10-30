@@ -1,14 +1,15 @@
 """Page-aware RAG research endpoints."""
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import JSONResponse
 from groq import APITimeoutError, APIConnectionError, APIStatusError, RateLimitError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.dependencies import get_db, get_vector_store
+from app.core.security import CurrentUser, get_current_user, require_platform_admin
+from app.api.access import resolve_scope
 from app.database.repositories import DocumentRepository
 from app.api.schemas.research import (
-    QuestionRequest, QuestionResponse, IndexPendingResponse, IndexBuildJobStatus,
-    ComparisonRequest, ComparisonResponse,
+    QuestionRequest, QuestionResponse,
+    IndexBuildJobStatus, ComparisonRequest, ComparisonResponse,
     IndexResponse, SummarizeRequest, SummarizeResponse,
 )
 from app.rag.qa_chain import QAChain, MissingModelConfiguration
@@ -24,40 +25,49 @@ router = APIRouter()
 def _ready_documents(documents):
     return [doc for doc in documents
             if doc.status == "completed"
-            and (doc.metadata_json or {}).get("processing", {}).get("status") != "failed"
-            and not (doc.metadata_json or {}).get("processing", {}).get("errors")]
-
-
-async def _ensure_index(db, vector_store):
-    try:
-        return await DocumentIndexer(vector_store).ensure_current_async(db)
-    except Exception as exc:
-        # Do not leak provider, document content, or local paths in the API response.
-        raise HTTPException(status_code=503, detail="The document index could not be loaded or rebuilt.") from exc
+            and not (doc.doc_metadata or {}).get("processing", {}).get("errors")]
 
 
 @router.post("/index", response_model=IndexResponse)
-async def rebuild_index(db: AsyncSession = Depends(get_db)):
-    """Rebuild the persisted index from successfully processed documents."""
+async def rebuild_index(
+    http_request: Request,
+    db: AsyncSession = Depends(get_db),
+    _admin: CurrentUser = Depends(require_platform_admin),
+):
+    """Re-embed every completed document. Platform-admin maintenance action."""
     vector_store = get_vector_store()
+    manager = getattr(http_request.app.state, "index_build_manager", None)
     try:
-        result = await DocumentIndexer(vector_store).rebuild(db)
+        if manager is not None:
+            result = await manager.run_rebuild(db, vector_store)
+        else:
+            result = await DocumentIndexer(vector_store).rebuild(db)
     except Exception as exc:
         raise HTTPException(status_code=503, detail="The document index could not be rebuilt.") from exc
-    return {**result, "rebuilt": True}
+    return {"document_count": result["document_count"],
+            "chunk_count": result["chunk_count"], "rebuilt": True}
 
 
-@router.post("/ask", response_model=QuestionResponse | IndexPendingResponse)
-async def ask_question(request: QuestionRequest, http_request: Request, db: AsyncSession = Depends(get_db)):
-    """Answer from retrieved evidence belonging to completed documents only."""
+@router.post("/ask", response_model=QuestionResponse)
+async def ask_question(
+    request: QuestionRequest,
+    db: AsyncSession = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Answer only from retrieved evidence in documents the caller can access."""
     vector_store = get_vector_store()
-    documents = await DocumentRepository(db).list_documents()
+    scope = await resolve_scope(db, user)
+    documents = await DocumentRepository(db).list_documents(
+        owner_id=scope.owner_id, workspace_ids=scope.workspace_ids
+    )
     ready = _ready_documents(documents)
     ready_ids = {doc.id for doc in ready}
+
     if request.document_ids is not None:
         if len(request.document_ids) == 0:
             raise HTTPException(status_code=400, detail="Document selection is empty. Please select at least one document.")
-        missing = set(request.document_ids) - {doc.id for doc in documents}
+        accessible_ids = {doc.id for doc in documents}
+        missing = set(request.document_ids) - accessible_ids
         if missing:
             raise HTTPException(status_code=404, detail="One or more selected documents were not found.")
         unprocessed = set(request.document_ids) - ready_ids
@@ -67,25 +77,6 @@ async def ask_question(request: QuestionRequest, http_request: Request, db: Asyn
     else:
         allowed_ids = sorted(ready_ids)
 
-    manager = getattr(http_request.app.state, "index_build_manager", None)
-    if manager is None:
-        # Test/embedder ASGI apps without the project lifespan retain a safe
-        # synchronous contract, with index work still offloaded from the loop.
-        await _ensure_index(db, vector_store)
-    else:
-        try:
-            readiness = await manager.ready_or_enqueue(ready, vector_store)
-        except Exception as exc:
-            raise HTTPException(status_code=503, detail="The document index could not be prepared.") from exc
-        if readiness["status"] == "pending":
-            job_id = readiness["job_id"]
-            return JSONResponse(status_code=202, content={
-                "status": "indexing", "job_id": job_id,
-                "catalog_hash": readiness["catalog_hash"],
-                "status_url": f"/api/research/index-jobs/{job_id}",
-                "message": "The current document corpus is indexing. Continue this question when the job is complete.",
-            })
-
     qa_chain = QAChain(retriever=Retriever(vector_store))
     try:
         return await qa_chain.answer(
@@ -93,6 +84,7 @@ async def ask_question(request: QuestionRequest, http_request: Request, db: Asyn
             document_ids=allowed_ids,
             top_k=request.top_k,
             conversation_history=request.conversation_history,
+            workspace_ids=scope.workspace_ids,
         )
     except MissingModelConfiguration as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -111,8 +103,12 @@ async def ask_question(request: QuestionRequest, http_request: Request, db: Asyn
 
 
 @router.get("/index-jobs/{job_id}", response_model=IndexBuildJobStatus)
-async def index_job_status(job_id: str):
-    """Return durable readiness/error details for an indexing continuation."""
+async def index_job_status(job_id: str, user: CurrentUser = Depends(get_current_user)):
+    """Return durable readiness/error details for a rebuild.
+
+    Job status exposes only counters and hashes (never document content), but is
+    still gated behind authentication so it is not an anonymous oracle.
+    """
     from app.database.session import async_session_factory
     from app.database.models import IndexBuildJob
 
@@ -131,13 +127,19 @@ async def index_job_status(job_id: str):
 
 
 @router.post("/compare", response_model=ComparisonResponse)
-async def compare_papers(request: ComparisonRequest, db: AsyncSession = Depends(get_db)):
-    """Compare selected completed papers using evidence retrieved per document."""
+async def compare_papers(
+    request: ComparisonRequest,
+    db: AsyncSession = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Compare selected completed papers the caller can access, using scoped evidence."""
     if len(set(request.document_ids)) < 2:
         raise HTTPException(status_code=400, detail="At least 2 distinct documents are required for comparison.")
     vector_store = get_vector_store()
-    await _ensure_index(db, vector_store)
-    documents = await DocumentRepository(db).list_documents()
+    scope = await resolve_scope(db, user)
+    documents = await DocumentRepository(db).list_documents(
+        owner_id=scope.owner_id, workspace_ids=scope.workspace_ids
+    )
     by_id = {doc.id: doc for doc in documents}
     missing = set(request.document_ids) - by_id.keys()
     if missing:
@@ -166,13 +168,19 @@ async def compare_papers(request: ComparisonRequest, db: AsyncSession = Depends(
 
 
 @router.post("/summarize", response_model=SummarizeResponse)
-async def summarize_documents(request: SummarizeRequest, db: AsyncSession = Depends(get_db)):
-    """Summarize one or more completed documents independently and synthesize findings."""
+async def summarize_documents(
+    request: SummarizeRequest,
+    db: AsyncSession = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+):
+    """Summarize the caller's accessible completed documents and synthesize findings."""
     if not request.document_ids:
         raise HTTPException(status_code=400, detail="At least one document must be selected.")
     vector_store = get_vector_store()
-    await _ensure_index(db, vector_store)
-    documents = await DocumentRepository(db).list_documents()
+    scope = await resolve_scope(db, user)
+    documents = await DocumentRepository(db).list_documents(
+        owner_id=scope.owner_id, workspace_ids=scope.workspace_ids
+    )
     by_id = {doc.id: doc for doc in documents}
     missing = set(request.document_ids) - by_id.keys()
     if missing:

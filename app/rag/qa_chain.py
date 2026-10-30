@@ -111,9 +111,10 @@ class QAChain:
     async def answer(
         self,
         question: str,
-        document_ids: list[int] | None = None,
+        document_ids: list[str] | None = None,
         top_k: int = 5,
         conversation_history: list[dict[str, str]] | None = None,
+        workspace_ids: list[str] | tuple[str, ...] | None = None,
     ) -> dict:
         """Answer a question with evidence-grounded response.
 
@@ -132,11 +133,12 @@ class QAChain:
         query_digest = hashlib.sha256(retrieval_query.encode("utf-8")).hexdigest()[:16]
         scope = sorted(set(document_ids)) if document_ids is not None else None
         vector_store = getattr(self.retriever, "vector_store", None)
-        index_version = getattr(vector_store, "catalog_hash", None)
+        index_version = "pgvector" if vector_store is not None else None
         retrieval_started = time.perf_counter()
         try:
-            ranked_passages = self.retriever.retrieve(
-                query=retrieval_query, top_k=top_k, document_ids=document_ids
+            ranked_passages = await self.retriever.retrieve(
+                query=retrieval_query, top_k=top_k, document_ids=document_ids,
+                workspace_ids=workspace_ids,
             )
         except Exception as exc:
             _log_trace(trace_id, "rag_stage_failed", stage="retrieval", error_type=type(exc).__name__)
@@ -161,7 +163,7 @@ class QAChain:
             latency_ms=retrieval_ms,
         )
         expansion_started = time.perf_counter()
-        qa_evidence_passages = expand_comparison_table_evidence(
+        qa_evidence_passages = await expand_comparison_table_evidence(
             self.retriever, question, ranked_passages
         )
         expansion_ms = round((time.perf_counter() - expansion_started) * 1000, 2)
@@ -231,9 +233,9 @@ class QAChain:
             raise
         generation_ms = round((time.perf_counter() - generation_started) * 1000, 2)
         raw_citation_refs = {
-            (int(match.group(1)), int(match.group(2)))
+            (match.group(1).strip().lower(), int(match.group(2)))
             for match in re.finditer(
-                r"\[?\(?\s*Doc(?:ument)?\s*(\d+)\s*,?\s*Page\s*(\d+)\s*\]?\)?",
+                r"\[?\(?\s*Doc(?:ument)?\s*([0-9a-fA-F][0-9a-fA-F-]*)\s*,?\s*Page\s*(\d+)\s*\]?\)?",
                 response, re.IGNORECASE,
             )
         }
