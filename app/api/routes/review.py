@@ -1,29 +1,41 @@
-"""Human review endpoints."""
-from fastapi import APIRouter, Depends, HTTPException, Request
+"""Human review endpoints.
+
+The reviewer identity always comes from the verified Supabase token; a
+client-supplied reviewer name is never trusted.
+"""
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from loguru import logger
 
 from app.dependencies import get_db
-from app.review.review_service import ReviewService
-from app.database.repositories import DocumentRepository
-from app.access import require_document_access, require_document_edit
+from app.core.security import CurrentUser, get_current_user
+from app.api.access import require_accessible_document, require_editable_document
 from app.database.models import AuditEvent
 from app.observability import get_request_id
+from app.review.review_service import ReviewService
 
 router = APIRouter()
 
 
+def _reviewer(user: CurrentUser) -> str:
+    return user.email or user.id
+
+
+def _audit(user: CurrentUser, action: str, document_id: str, metadata: dict | None = None) -> AuditEvent:
+    return AuditEvent(user_id=user.id, action=action, resource_type="document",
+                      resource_id=str(document_id), request_id=get_request_id(),
+                      metadata_json=metadata)
+
+
 @router.get("/{document_id}")
 async def get_review_data(
-    request: Request,
-    document_id: int,
+    document_id: str,
     db: AsyncSession = Depends(get_db),
+    document=Depends(require_accessible_document),
 ):
-    """Get extracted data ready for human review."""
-    document = await DocumentRepository(db).get_document(document_id)
-    await require_document_access(db, document, request, action="read_review")
+    """Get extracted data ready for review (own + shared-workspace documents)."""
     service = ReviewService(db)
-    review_data = await service.get_review_data(document_id)
+    review_data = await service.get_review_data(document.id)
     if not review_data:
         raise HTTPException(status_code=404, detail="No data available for review.")
     return review_data
@@ -31,69 +43,67 @@ async def get_review_data(
 
 @router.post("/{document_id}/approve")
 async def approve_extraction(
-    request: Request,
-    document_id: int,
-    reviewer: str = "anonymous",
+    document_id: str,
     db: AsyncSession = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+    document=Depends(require_editable_document),
 ):
-    """Approve extracted data."""
-    document = await DocumentRepository(db).get_document(document_id)
-    await require_document_edit(db, document, request, action="approve_extraction")
-    reviewer = getattr(request.state, "user_email", reviewer)
-    service = ReviewService(db)
-    result = await service.approve(document_id, reviewer=reviewer)
-    db.add(AuditEvent(user_id=getattr(request.state, "user_id", None), action="extraction_approved", resource_type="document", resource_id=str(document_id), request_id=get_request_id()))
-    logger.info(f"Document {document_id} approved by {reviewer}")
+    """Approve extracted data on a document the caller may edit."""
+    reviewer = _reviewer(user)
+    try:
+        result = await ReviewService(db).approve(document.id, reviewer=reviewer)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="No data available for review.") from exc
+    db.add(_audit(user, "extraction_approved", document.id))
+    logger.info("Document review approval recorded: document_id={} reviewer_id={}", document.id, user.id)
     return result
 
 
 @router.post("/{document_id}/reject")
 async def reject_extraction(
-    request: Request,
-    document_id: int,
+    document_id: str,
     reason: str = "",
-    reviewer: str = "anonymous",
     db: AsyncSession = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+    document=Depends(require_editable_document),
 ):
-    """Reject extracted data with a reason."""
-    document = await DocumentRepository(db).get_document(document_id)
-    await require_document_edit(db, document, request, action="reject_extraction")
-    reviewer = getattr(request.state, "user_email", reviewer)
-    service = ReviewService(db)
-    result = await service.reject(document_id, reason=reason, reviewer=reviewer)
-    logger.info("Document review rejection recorded: document_id={} reviewer={}", document_id, reviewer)
-    db.add(AuditEvent(user_id=getattr(request.state, "user_id", None), action="extraction_rejected", resource_type="document", resource_id=str(document_id), request_id=get_request_id()))
+    """Reject extracted data on a document the caller may edit, with a reason."""
+    reviewer = _reviewer(user)
+    try:
+        result = await ReviewService(db).reject(document.id, reason=reason, reviewer=reviewer)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="No data available for review.") from exc
+    db.add(_audit(user, "extraction_rejected", document.id))
+    logger.info("Document review rejection recorded: document_id={} reviewer_id={}", document.id, user.id)
     return result
 
 
 @router.put("/{document_id}/edit")
 async def edit_extraction(
-    request: Request,
-    document_id: int,
+    document_id: str,
     edits: dict,
-    reviewer: str = "anonymous",
     db: AsyncSession = Depends(get_db),
+    user: CurrentUser = Depends(get_current_user),
+    document=Depends(require_editable_document),
 ):
-    """Edit extracted data manually."""
-    document = await DocumentRepository(db).get_document(document_id)
-    await require_document_edit(db, document, request, action="edit_extraction")
-    reviewer = getattr(request.state, "user_email", reviewer)
-    service = ReviewService(db)
-    result = await service.edit(document_id, edits=edits, reviewer=reviewer)
-    db.add(AuditEvent(user_id=getattr(request.state, "user_id", None), action="extraction_edited", resource_type="document", resource_id=str(document_id), request_id=get_request_id(), metadata_json={"field_names": list(edits)[:100]}))
-    logger.info(f"Document {document_id} edited by {reviewer}")
+    """Edit extracted data on a document the caller may edit."""
+    reviewer = _reviewer(user)
+    try:
+        result = await ReviewService(db).edit(document.id, edits=edits, reviewer=reviewer)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="No data available for review.") from exc
+    db.add(_audit(user, "extraction_edited", document.id, {"field_names": list(edits)[:100]}))
+    logger.info("Document review edit recorded: document_id={} reviewer_id={}", document.id, user.id)
     return result
 
 
 @router.get("/{document_id}/audit")
 async def get_audit_trail(
-    request: Request,
-    document_id: int,
+    document_id: str,
     db: AsyncSession = Depends(get_db),
+    document=Depends(require_editable_document),
 ):
-    """Get the audit trail for a document."""
-    document = await DocumentRepository(db).get_document(document_id)
-    await require_document_edit(db, document, request, action="read_document_audit")
+    """Get the audit trail for a document; restricted to callers with edit rights."""
     service = ReviewService(db)
-    trail = await service.get_audit_trail(document_id)
-    return {"document_id": document_id, "audit_trail": trail}
+    trail = await service.get_audit_trail(document.id)
+    return {"document_id": str(document.id), "audit_trail": trail}

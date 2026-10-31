@@ -7,7 +7,13 @@ pydantic-settings>=2.1.0
 
 # Database
 sqlalchemy[asyncio]>=2.0.23
-aiosqlite>=0.19.0
+asyncpg>=0.29.0
+pgvector>=0.3.0
+
+# Supabase integration (JWT verification + signed storage URLs)
+PyJWT[crypto]>=2.8.0
+supabase>=2.5.0
+httpx>=0.25.0
 
 # PDF Processing
 PyMuPDF>=1.23.0
@@ -22,13 +28,9 @@ langgraph>=0.0.20
 
 # RAG
 sentence-transformers>=2.2.0
-faiss-cpu>=1.7.4
 
 # Export
 openpyxl>=3.1.2
-
-# UI
-streamlit>=1.29.0
 
 # Testing
 pytest>=7.4.0

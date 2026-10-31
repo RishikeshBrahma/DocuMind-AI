@@ -32,7 +32,7 @@ class ExtractionRequest(BaseModel):
     schema_type: str = Field(default="default", description="Extraction schema type")
     custom_fields: list[str] | None = Field(default=None, description="Custom fields to extract")
     field_specs: list[ExtractionFieldSpec] | None = Field(default=None, max_length=50)
-    template_id: int | None = None
+    template_id: str | None = None
 
 
 class ExtractionTemplateCreate(BaseModel):
@@ -66,8 +66,8 @@ class ExtractionTemplateUpdate(BaseModel):
 
 class ExtractionResponse(BaseModel):
     """Response schema for an extraction."""
-    id: int
-    document_id: int
+    id: str
+    document_id: str
     schema_type: str
     extracted_data: dict[str, Any]
     raw_extracted_data: dict[str, Any] = Field(default_factory=dict)
@@ -77,7 +77,7 @@ class ExtractionResponse(BaseModel):
     created_at: datetime | None = None
     provenance: dict[str, Any] = Field(default_factory=dict)
     validation: dict[str, Any] = Field(default_factory=dict)
-    template_id: int | None = None
+    template_id: str | None = None
     template_version: int | None = None
     template_snapshot: dict[str, Any] | None = None
     reviewer: str | None = None
@@ -89,8 +89,8 @@ class ExtractionResponse(BaseModel):
 
 class ExtractionResultResponse(BaseModel):
     """Response schema for extraction result details."""
-    id: int
-    document_id: int
+    id: str
+    document_id: str
     schema_type: str
     extracted_data: dict[str, Any]
     raw_extracted_data: dict[str, Any] = Field(default_factory=dict)
@@ -100,7 +100,7 @@ class ExtractionResultResponse(BaseModel):
     created_at: datetime | None = None
     provenance: dict[str, Any] = Field(default_factory=dict)
     validation: dict[str, Any] = Field(default_factory=dict)
-    template_id: int | None = None
+    template_id: str | None = None
     template_version: int | None = None
     template_snapshot: dict[str, Any] | None = None
     reviewer: str | None = None

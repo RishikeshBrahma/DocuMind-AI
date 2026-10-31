@@ -1,0 +1,25 @@
+-- DocuMind-AI: seed / trusted provisioning
+-- This file is intentionally free of secrets and real user data.
+
+-- ---------------------------------------------------------------------------
+-- Bootstrapping the FIRST platform superadmin
+-- ---------------------------------------------------------------------------
+-- A user can NEVER become a superadmin by editing their own profile, a
+-- registration field, or browser state: the profiles guard trigger blocks
+-- self-service privilege changes, and RLS exposes the column only to an
+-- existing superadmin or the service role.
+--
+-- Provision the first administrator through trusted server-side access ONLY
+-- (service role key / direct DB console as a superuser). Example: after the
+-- account exists in auth.users and public.profiles, run as superuser:
+--
+--   update public.profiles
+--      set platform_role = 'superadmin'
+--    where email = 'you@your-domain.com';
+--
+-- Subsequent promotions go through an authenticated require_platform_admin()
+-- FastAPI endpoint or a dedicated service-role admin flow, each of which must
+-- write an admin_audit_logs row (see record_admin_access in 0003).
+
+-- No placeholder application data is seeded here; features must not rely on
+-- mock data as a permanent implementation.

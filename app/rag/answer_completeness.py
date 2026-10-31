@@ -4,9 +4,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 import re
 
+from app.rag.citations import canonical_document_id
+
 
 _CITATION = re.compile(
-    r"\[\s*Doc(?:ument)?\s*(\d+)\s*,?\s*Page\s*(\d+)\s*\]",
+    r"\[\s*Doc(?:ument)?\s*([0-9a-fA-F][0-9a-fA-F-]*)\s*,?\s*Page\s*(\d+)\s*\]",
     re.IGNORECASE,
 )
 _SCALAR = re.compile(r"^[+-]?\d+(?:[.,]\d+)?%?$")
@@ -24,7 +26,7 @@ class SourceValue:
 
     field: str
     value: str
-    document_id: int
+    document_id: int | str
     page_number: int
     entity: str
 
@@ -34,7 +36,7 @@ class SourceField:
     """An explicitly labeled field for an identified entity, with no scalar value."""
 
     field: str
-    document_id: int
+    document_id: int | str
     page_number: int
     entity: str
 
@@ -45,8 +47,8 @@ class ComparisonTarget:
 
     entity: str
     field: str
-    document_ids: tuple[int, ...]
-    source_pages: tuple[tuple[int, int], ...]
+    document_ids: tuple[int | str, ...]
+    source_pages: tuple[tuple[int | str, int], ...]
 
 
 @dataclass(frozen=True)
@@ -93,7 +95,7 @@ def check_multi_source_completeness(
 
     active_groups = {
         key for key, group in field_groups.items()
-        if len({item.document_id for item in group}) >= 2
+        if len({canonical_document_id(item.document_id) for item in group}) >= 2
         and any(
             _normalize(claim.entity) == key[0] and _normalize(claim.field) == key[1]
             for claim in claims
@@ -110,13 +112,13 @@ def check_multi_source_completeness(
         source_field for key in active_groups for source_field in field_groups[key]
     )
     valued_documents = {
-        (_normalize(claim.entity), _normalize(claim.field), claim.document_id)
+        (_normalize(claim.entity), _normalize(claim.field), canonical_document_id(claim.document_id))
         for claim in relevant
     }
     missing_source_values = tuple({
         (item.field, item.document_id, item.page_number, item.entity): item
         for item in relevant_fields
-        if (_normalize(item.entity), _normalize(item.field), item.document_id)
+        if (_normalize(item.entity), _normalize(item.field), canonical_document_id(item.document_id))
         not in valued_documents
     }.values())
 
@@ -130,7 +132,7 @@ def check_multi_source_completeness(
         if not value_pattern.search(prose):
             missing_values.append(claim)
         if not any(
-            document_id == claim.document_id
+            canonical_document_id(document_id) == canonical_document_id(claim.document_id)
             and page_number == claim.page_number
             and value_pattern.search(segment)
             for document_id, page_number, segment in citation_segments
@@ -171,8 +173,8 @@ def find_multi_source_comparison_targets(
                 "document_ids": set(),
                 "source_pages": set(),
             })
-            group["document_ids"].add(source_field.document_id)
-            group["source_pages"].add((source_field.document_id, source_field.page_number))
+            group["document_ids"].add(canonical_document_id(source_field.document_id))
+            group["source_pages"].add((canonical_document_id(source_field.document_id), source_field.page_number))
 
     targets = []
     for group in grouped.values():
@@ -187,10 +189,11 @@ def find_multi_source_comparison_targets(
     return tuple(targets)
 
 
-def _entities_by_document(passages: list[dict]) -> dict[int, str]:
-    candidates: dict[int, set[str]] = {}
+def _entities_by_document(passages: list[dict]) -> dict[str, str]:
+    """Map each passage's canonical document id to its single explicit entity label."""
+    candidates: dict[str, set[str]] = {}
     for passage in passages:
-        if not isinstance(passage, dict) or type(passage.get("document_id")) is not int:
+        if not isinstance(passage, dict) or not isinstance(passage.get("document_id"), (int, str)):
             continue
         text = passage.get("text")
         if not isinstance(text, str):
@@ -198,7 +201,9 @@ def _entities_by_document(passages: list[dict]) -> dict[int, str]:
         for match in re.finditer(r"^\s*Entity\s*:\s*(.*?)\s*$", text, re.IGNORECASE | re.MULTILINE):
             entity = match.group(1).strip()
             if entity:
-                candidates.setdefault(passage["document_id"], set()).add(_normalize(entity))
+                candidates.setdefault(
+                    canonical_document_id(passage["document_id"]), set()
+                ).add(_normalize(entity))
     # Conflicting entity labels for one document are ambiguous and cannot be merged.
     return {
         document_id: next(iter(labels))
@@ -207,15 +212,18 @@ def _entities_by_document(passages: list[dict]) -> dict[int, str]:
     }
 
 
-def _retrieved_fields(passages: list[dict], entities: dict[int, str]) -> tuple[SourceField, ...]:
-    fields: dict[tuple[str, int, int], SourceField] = {}
+def _retrieved_fields(passages: list[dict], entities: dict[str, str]) -> tuple[SourceField, ...]:
+    fields: dict[tuple[str, str, int], SourceField] = {}
     for passage in passages:
         if not isinstance(passage, dict):
             continue
         document_id = passage.get("document_id")
         page_number = passage.get("page_number")
         text = passage.get("text")
-        entity = entities.get(document_id) if type(document_id) is int else None
+        entity = (
+            entities.get(canonical_document_id(document_id))
+            if isinstance(document_id, (int, str)) else None
+        )
         if (entity is None or type(page_number) is not int or not isinstance(text, str)):
             continue
         labels = {field for field, _ in _field_value_pairs(text)}
@@ -224,23 +232,26 @@ def _retrieved_fields(passages: list[dict], entities: dict[int, str]) -> tuple[S
             if ":" not in label and "|" not in label and _is_field(label):
                 labels.add(label)
         for label in labels:
-            key = (_normalize(label), document_id, page_number)
-            fields[key] = SourceField(label, document_id, page_number, entity)
+            key = (_normalize(label), canonical_document_id(document_id), page_number)
+            fields[key] = SourceField(label, canonical_document_id(document_id), page_number, entity)
     return tuple(fields.values())
 
 
 def _retrieved_scalar_claims(
-    passages: list[dict], entities: dict[int, str] | None = None
+    passages: list[dict], entities: dict[str, str] | None = None
 ) -> tuple[SourceValue, ...]:
     entities = entities or _entities_by_document(passages)
-    claims: dict[tuple[str, str, int, int], SourceValue] = {}
+    claims: dict[tuple[str, str, str, int], SourceValue] = {}
     for passage in passages:
         if not isinstance(passage, dict):
             continue
         document_id = passage.get("document_id")
         page_number = passage.get("page_number")
-        entity = entities.get(document_id) if type(document_id) is int else None
-        if type(document_id) is not int or type(page_number) is not int:
+        entity = (
+            entities.get(canonical_document_id(document_id))
+            if isinstance(document_id, (int, str)) else None
+        )
+        if not isinstance(document_id, (int, str)) or type(page_number) is not int:
             continue
         if entity is None:
             continue
@@ -248,8 +259,8 @@ def _retrieved_scalar_claims(
         if not isinstance(text, str):
             continue
         for field, value in _field_value_pairs(text):
-            key = (_normalize(field), value.casefold(), document_id, page_number)
-            claims[key] = SourceValue(field, value, document_id, page_number, entity)
+            key = (_normalize(field), value.casefold(), canonical_document_id(document_id), page_number)
+            claims[key] = SourceValue(field, value, canonical_document_id(document_id), page_number, entity)
     return tuple(claims.values())
 
 
@@ -290,12 +301,12 @@ def _scalar_pattern(value: str) -> re.Pattern:
     return re.compile(rf"(?<![\w]){re.escape(value)}(?![\w])", re.IGNORECASE)
 
 
-def _citation_segments(answer: str) -> tuple[tuple[int, int, str], ...]:
+def _citation_segments(answer: str) -> tuple[tuple[int | str, int, str], ...]:
     """Associate each citation with the prose since the preceding citation."""
     matches = list(_CITATION.finditer(answer))
     segments = []
     previous_end = 0
     for match in matches:
-        segments.append((int(match.group(1)), int(match.group(2)), answer[previous_end:match.start()]))
+        segments.append((canonical_document_id(match.group(1)), int(match.group(2)), answer[previous_end:match.start()]))
         previous_end = match.end()
     return tuple(segments)

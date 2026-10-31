@@ -6,7 +6,7 @@ from loguru import logger
 
 class DocumentState(TypedDict):
     """State for the document processing workflow."""
-    document_id: int
+    document_id: str
     file_path: str
     raw_text: dict | None
     tables: list | None

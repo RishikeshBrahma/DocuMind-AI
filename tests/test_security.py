@@ -1,198 +1,123 @@
-"""Focused offline checks for local credential handling."""
+"""Offline unit coverage for Supabase JWT verification and identity derivation.
+
+These tests use the HS256 fallback path so they run without network access.
+They assert the security-critical property: caller identity comes ONLY from a
+verified token's claims, never from a client-supplied field, and forged or
+expired tokens are rejected.
+"""
+import time
+
+import jwt
 import pytest
-from types import SimpleNamespace
-from sqlalchemy import create_engine, inspect, text, event
+from fastapi import HTTPException
 
 from app.config import settings
-from app.security import hash_password, issue_token, read_token, read_token_version, verify_password
-from app.database.models import Base
-from app.database.session import _migrate_legacy_document_columns, _migrate_schema_v2
-from app.main import _validate_security_config
+from app.core import security
 
 
-def test_password_hash_is_salted_and_verifiable():
-    first = hash_password("correct-horse-battery-staple")
-    second = hash_password("correct-horse-battery-staple")
-    assert first != second
-    assert verify_password("correct-horse-battery-staple", first)
-    assert not verify_password("wrong-password", first)
+@pytest.fixture(autouse=True)
+def _hs256_secret(monkeypatch):
+    monkeypatch.setattr(settings, "SUPABASE_JWT_SECRET", TEST_SECRET, raising=False)
+    monkeypatch.setattr(settings, "SUPABASE_JWT_JWKS_URL", "", raising=False)
+    monkeypatch.setattr(settings, "SUPABASE_JWT_AUDIENCE", "authenticated", raising=False)
+    # _jwks_client is cached; ensure a clean state for each test.
+    security._jwks_client.cache_clear()
+    yield
+    security._jwks_client.cache_clear()
 
 
-def test_password_requires_reasonable_length():
-    with pytest.raises(ValueError):
-        hash_password("short")
+TEST_SECRET = "test-signing-secret-0123456789abcdef-32bytes"
 
 
-def test_signed_token_expiry_and_tampering(monkeypatch):
-    monkeypatch.setattr(settings, "AUTH_TOKEN_SECRET", "a" * 48)
-    token = issue_token(17, lifetime_seconds=30)
-    assert read_token(token) == 17
-    assert read_token_version(token) == 0
-    assert read_token_version(issue_token(17, token_version=3)) == 3
-    assert read_token(token + "x") is None
-    monkeypatch.setattr("app.security.time.time", lambda: 10**12)
-    assert read_token(token) is None
+def _token(claims: dict, secret: str = TEST_SECRET) -> str:
+    payload = {"aud": "authenticated", "iat": int(time.time()), "exp": int(time.time()) + 3600}
+    payload.update(claims)
+    return jwt.encode(payload, secret, algorithm="HS256")
 
 
-def test_additive_schema_migration_is_repeatable_and_preserves_rows(tmp_path):
-    engine = create_engine(f"sqlite:///{tmp_path / 'legacy.sqlite'}")
-    with engine.begin() as connection:
-        connection.exec_driver_sql("""
-            CREATE TABLE documents (
-                id INTEGER PRIMARY KEY, filename VARCHAR(255) NOT NULL, file_path VARCHAR(500) NOT NULL,
-                file_size INTEGER, status VARCHAR(50), progress FLOAT, processed_text TEXT,
-                page_count INTEGER, metadata_json JSON, created_at DATETIME, updated_at DATETIME
-            )
-        """)
-        connection.exec_driver_sql("""
-            CREATE TABLE users (
-                id INTEGER PRIMARY KEY, email VARCHAR(320) NOT NULL, password_hash VARCHAR(256) NOT NULL,
-                role VARCHAR(20) NOT NULL, is_active BOOLEAN NOT NULL, created_at DATETIME NOT NULL
-            )
-        """)
-        connection.exec_driver_sql("""
-            CREATE TABLE index_build_jobs (
-                id VARCHAR(32) PRIMARY KEY, catalog_hash VARCHAR(64) NOT NULL, status VARCHAR(20) NOT NULL,
-                created_at DATETIME NOT NULL, started_at DATETIME, finished_at DATETIME,
-                document_count INTEGER, chunk_count INTEGER, error_type VARCHAR(100)
-            )
-        """)
-        connection.exec_driver_sql("INSERT INTO documents (id, filename, file_path, file_size, status) VALUES (77, 'kept.pdf', '/safe/kept.pdf', 12, 'completed')")
-        connection.exec_driver_sql("INSERT INTO index_build_jobs (id, catalog_hash, status, created_at) VALUES ('job77', 'abc', 'completed', CURRENT_TIMESTAMP)")
-    with engine.begin() as connection:
-        _migrate_legacy_document_columns(connection)
-    with engine.begin() as connection:
-        _migrate_legacy_document_columns(connection)
-        Base.metadata.create_all(connection)
-        _migrate_schema_v2(connection)
-        from app.database.session import _migrate_schema_v3
-        _migrate_schema_v3(connection)
-    with engine.connect() as connection:
-        document = connection.execute(text("SELECT id, filename, file_path, owner_id, version_number, is_current FROM documents WHERE id=77")).one()
-        job = connection.execute(text("SELECT id, owner_user_id, authorized_user_ids, document_scope FROM index_build_jobs WHERE id='job77'")).one()
-        assert document == (77, "kept.pdf", "/safe/kept.pdf", None, 1, 1)
-        assert job[0] == "job77"
-        assert inspect(connection).get_columns("documents")
-        assert {item["name"] for item in inspect(connection).get_indexes("documents")} >= {"ix_documents_owner_id", "ix_documents_content_hash"}
-        assert any(fk["constrained_columns"] == ["owner_id"] for fk in inspect(connection).get_foreign_keys("conversations"))
-        assert {fk["referred_table"] for fk in inspect(connection).get_foreign_keys("document_ownership")} == {"documents", "users"}
-        assert connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all() == [1, 2, 3]
-    engine.dispose()
+def test_valid_token_derives_identity_from_subject():
+    token = _token({"sub": "user-uuid-123", "email": "a@example.com", "app_metadata": {"role": "authenticated"}})
+    claims = security.decode_access_token(token)
+    assert claims["sub"] == "user-uuid-123"
 
 
-def test_legacy_ownership_backfill_never_guesses_and_enforces_foreign_keys(tmp_path):
-    from sqlalchemy.exc import IntegrityError
+def test_wrong_signature_is_rejected():
+    token = _token({"sub": "attacker"}, secret="not-the-real-secret")
+    with pytest.raises(HTTPException) as exc:
+        security.decode_access_token(token)
+    assert exc.value.status_code == 401
 
-    engine = create_engine(f"sqlite:///{tmp_path / 'owners.sqlite'}")
-    @event.listens_for(engine, "connect")
-    def enable_fks(dbapi_connection, _):
-        dbapi_connection.execute("PRAGMA foreign_keys=ON")
-    with engine.begin() as connection:
-        connection.exec_driver_sql("""CREATE TABLE users (
-            id INTEGER PRIMARY KEY, email VARCHAR(320) NOT NULL, password_hash VARCHAR(256) NOT NULL,
-            role VARCHAR(20) NOT NULL, is_active BOOLEAN NOT NULL, created_at DATETIME NOT NULL)""")
-        connection.exec_driver_sql("""CREATE TABLE documents (
-            id INTEGER PRIMARY KEY, filename VARCHAR(255) NOT NULL, file_path VARCHAR(500) NOT NULL,
-            file_size INTEGER, status VARCHAR(50), progress FLOAT, processed_text TEXT,
-            page_count INTEGER, metadata_json JSON, created_at DATETIME, updated_at DATETIME)""")
-        connection.exec_driver_sql("INSERT INTO users VALUES (3, 'owner@example.test', 'synthetic', 'editor', 1, CURRENT_TIMESTAMP)")
-        connection.exec_driver_sql("INSERT INTO documents (id, filename, file_path) VALUES (77, 'unknown.pdf', '/synthetic/77.pdf')")
-        connection.exec_driver_sql("INSERT INTO documents (id, filename, file_path) VALUES (78, 'recorded.pdf', '/synthetic/78.pdf')")
-        connection.exec_driver_sql("INSERT INTO documents (id, filename, file_path) VALUES (79, 'dangling.pdf', '/synthetic/79.pdf')")
-    with engine.begin() as connection:
-        _migrate_legacy_document_columns(connection)
-        connection.exec_driver_sql("UPDATE documents SET owner_id=3 WHERE id=78")
-        connection.exec_driver_sql("UPDATE documents SET owner_id=999 WHERE id=79")
-        Base.metadata.create_all(connection)
-        _migrate_schema_v2(connection)
-        _migrate_schema_v2(connection)
-    with engine.connect() as connection:
-        assert connection.execute(text("SELECT id FROM documents ORDER BY id")).scalars().all() == [77, 78, 79]
-        assert connection.execute(text("SELECT document_id, owner_id FROM document_ownership")).all() == [(78, 3)]
-        assert connection.execute(text("SELECT owner_id FROM documents WHERE id=79")).scalar_one() is None
-        assert connection.execute(text("PRAGMA foreign_key_check")).all() == []
-        assert connection.execute(text("SELECT action FROM audit_events WHERE action='legacy_ownership_migrated'")).scalar_one() == "legacy_ownership_migrated"
-        connection.exec_driver_sql("PRAGMA foreign_keys=ON")
-        with pytest.raises(IntegrityError):
-            with engine.begin() as tx:
-                tx.execute(text("INSERT INTO document_ownership (document_id, owner_id, assignment_source, assigned_at) VALUES (77, 999, 'test', CURRENT_TIMESTAMP)"))
-    engine.dispose()
+
+def test_expired_token_is_rejected():
+    payload = {"sub": "user-uuid-123", "aud": "authenticated", "iat": int(time.time()) - 7200,
+               "exp": int(time.time()) - 3600}
+    token = jwt.encode(payload, TEST_SECRET, algorithm="HS256")
+    with pytest.raises(HTTPException) as exc:
+        security.decode_access_token(token)
+    assert "expired" in exc.value.detail.lower()
+
+
+def test_missing_subject_is_rejected():
+    token = _token({"email": "a@example.com"})
+    # decode succeeds on claims, but building a CurrentUser requires a subject.
+    claims = security.decode_access_token(token)
+    with pytest.raises(HTTPException):
+        security._credentials_from_claims(claims)
+
+
+def test_platform_admin_only_from_trusted_app_metadata():
+    admin = security._credentials_from_claims(
+        security.decode_access_token(_token({"sub": "u1", "app_metadata": {"platform_role": "superadmin"}}))
+    )
+    assert admin.is_platform_admin is True
+
+    regular = security._credentials_from_claims(
+        security.decode_access_token(_token({"sub": "u2", "app_metadata": {"platform_role": "user"}}))
+    )
+    assert regular.is_platform_admin is False
+
+    # A client-supplied top-level "platform_role" must NOT grant admin.
+    spoofed = security._credentials_from_claims(
+        security.decode_access_token(_token({"sub": "u3", "platform_role": "superadmin"}))
+    )
+    assert spoofed.is_platform_admin is False
+
+
+def _config(**overrides):
+    from types import SimpleNamespace
+
+    values = dict(
+        ENVIRONMENT="production", API_WORKERS=1, DEBUG=False,
+        SUPABASE_JWT_JWKS_URL="https://project.supabase.co/auth/v1/.well-known/jwks.json",
+        SUPABASE_JWT_SECRET="", FRONTEND_ORIGIN="https://documind.example",
+    )
+    values.update(overrides)
+    return SimpleNamespace(**values)
 
 
 def test_production_configuration_fails_closed_and_requires_narrow_origins():
-    dev = SimpleNamespace(ENVIRONMENT="development", AUTH_ENABLED=False, AUTH_TOKEN_SECRET="", DEBUG=True,
-                          CORS_ALLOWED_ORIGINS="*")
-    _validate_security_config(dev)
-    with pytest.raises(RuntimeError, match="AUTH_ENABLED=true"):
-        _validate_security_config(SimpleNamespace(
-            ENVIRONMENT="production", AUTH_ENABLED=False, AUTH_TOKEN_SECRET="", DEBUG=False,
-            CORS_ALLOWED_ORIGINS="https://documind.example",
-        ))
-    with pytest.raises(RuntimeError, match="wildcard"):
-        _validate_security_config(SimpleNamespace(
-            ENVIRONMENT="production", AUTH_ENABLED=True, AUTH_TOKEN_SECRET="s" * 48, DEBUG=False,
-            CORS_ALLOWED_ORIGINS="*",
-        ))
-    _validate_security_config(SimpleNamespace(
-        ENVIRONMENT="production", AUTH_ENABLED=True, AUTH_TOKEN_SECRET="s" * 48, DEBUG=False,
-        CORS_ALLOWED_ORIGINS="https://documind.example",
-    ))
+    from app.main import _validate_security_config
+
+    # Development tolerates debug mode, missing JWT config and wildcard origins.
+    _validate_security_config(_config(ENVIRONMENT="development", DEBUG=True,
+                                      SUPABASE_JWT_JWKS_URL="", FRONTEND_ORIGIN="*"))
+    _validate_security_config(_config())
+    _validate_security_config(_config(SUPABASE_JWT_JWKS_URL="", SUPABASE_JWT_SECRET="s" * 48))
+    _validate_security_config(_config(FRONTEND_ORIGIN="http://localhost:3000"))
+
+    with pytest.raises(RuntimeError, match="ENVIRONMENT"):
+        _validate_security_config(_config(ENVIRONMENT="staging"))
     with pytest.raises(RuntimeError, match="exactly one API worker"):
-        _validate_security_config(SimpleNamespace(
-            ENVIRONMENT="production", AUTH_ENABLED=True, AUTH_TOKEN_SECRET="s" * 48,
-            DEBUG=False, CORS_ALLOWED_ORIGINS="https://documind.example", API_WORKERS=2,
-        ))
-
-
-@pytest.mark.asyncio
-async def test_login_rate_limits_are_durable_across_database_sessions(tmp_path, monkeypatch):
-    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-    from app.rate_limit import ACCOUNT_LIMIT, clear_account_failures, is_login_limited, record_login_failure
-
-    monkeypatch.setattr(settings, "AUTH_TOKEN_SECRET", "rate-limit-test-secret-" * 3)
-    database = tmp_path / "rate-limits.sqlite"
-    engine = create_async_engine(f"sqlite+aiosqlite:///{database}")
-    async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
-    factory = async_sessionmaker(engine, expire_on_commit=False)
-    async with factory() as db:
-        for _ in range(ACCOUNT_LIMIT):
-            await record_login_failure(db, " USER@example.test ", "192.0.2.25")
-        limited, scope = await is_login_limited(db, "user@example.test", "192.0.2.25")
-        assert limited and scope == "account"
-    await engine.dispose()
-
-    # A new engine/session simulates an application restart against the same DB.
-    restarted = create_async_engine(f"sqlite+aiosqlite:///{database}")
-    restarted_factory = async_sessionmaker(restarted, expire_on_commit=False)
-    async with restarted_factory() as db:
-        limited, scope = await is_login_limited(db, "user@example.test", "192.0.2.25")
-        assert limited and scope == "account"
-        await clear_account_failures(db, "user@example.test")
-        await db.commit()
-        limited, scope = await is_login_limited(db, "user@example.test", "192.0.2.25")
-        assert not limited
-    await restarted.dispose()
-
-
-@pytest.mark.asyncio
-async def test_login_ip_cooldown_expires_and_is_not_permanent(tmp_path, monkeypatch):
-    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-    import app.rate_limit as rate_limit
-    from app.rate_limit import IP_LIMIT, is_login_limited, record_login_failure
-
-    monkeypatch.setattr(settings, "AUTH_TOKEN_SECRET", "rate-limit-test-secret-" * 3)
-    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'ip-rate-limits.sqlite'}")
-    async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
-    factory = async_sessionmaker(engine, expire_on_commit=False)
-    async with factory() as db:
-        for n in range(IP_LIMIT):
-            await record_login_failure(db, f"synthetic-{n}@example.test", "192.0.2.26")
-        limited, scope = await is_login_limited(db, "new-account@example.test", "192.0.2.26")
-        assert limited and scope == "ip"
-        now = int(rate_limit.time.time())
-        monkeypatch.setattr(rate_limit.time, "time", lambda: now + rate_limit.WINDOW_SECONDS + 1)
-        limited, _ = await is_login_limited(db, "new-account@example.test", "192.0.2.26")
-        assert not limited
-    await engine.dispose()
+        _validate_security_config(_config(API_WORKERS=2))
+    with pytest.raises(RuntimeError, match="DEBUG=false"):
+        _validate_security_config(_config(DEBUG=True))
+    with pytest.raises(RuntimeError, match="SUPABASE_JWT"):
+        _validate_security_config(_config(SUPABASE_JWT_JWKS_URL="", SUPABASE_JWT_SECRET=""))
+    with pytest.raises(RuntimeError, match="wildcard"):
+        _validate_security_config(_config(FRONTEND_ORIGIN="*"))
+    with pytest.raises(RuntimeError, match="wildcard"):
+        _validate_security_config(_config(FRONTEND_ORIGIN=" , "))
+    with pytest.raises(RuntimeError, match="HTTPS"):
+        _validate_security_config(_config(FRONTEND_ORIGIN="http://documind.example"))
+    with pytest.raises(RuntimeError, match="HTTPS"):
+        _validate_security_config(_config(FRONTEND_ORIGIN="https://documind.example/app"))

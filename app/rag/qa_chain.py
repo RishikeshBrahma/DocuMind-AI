@@ -39,6 +39,15 @@ def _log_trace(trace_id: str, event: str, **fields) -> None:
     ))
 
 
+async def _emit_stage(on_stage, name: str) -> None:
+    """Notify an optional (sync or async) lifecycle observer, e.g. a research job."""
+    if on_stage is None:
+        return
+    stage_result = on_stage(name)
+    if inspect.isawaitable(stage_result):
+        await stage_result
+
+
 def generate_answer_summary(answer: str) -> str:
     """Generate a concise 1-3 sentence summary grounded strictly in the verified answer."""
     if not answer or not answer.strip():
@@ -112,9 +121,10 @@ class QAChain:
     async def answer(
         self,
         question: str,
-        document_ids: list[int] | None = None,
+        document_ids: list[str] | None = None,
         top_k: int = 5,
         conversation_history: list[dict[str, str]] | None = None,
+        workspace_ids: list[str] | tuple[str, ...] | None = None,
         on_stage=None,
         provider_stream: bool = False,
     ) -> dict:
@@ -135,15 +145,13 @@ class QAChain:
         query_digest = hashlib.sha256(retrieval_query.encode("utf-8")).hexdigest()[:16]
         scope = sorted(set(document_ids)) if document_ids is not None else None
         vector_store = getattr(self.retriever, "vector_store", None)
-        index_version = getattr(vector_store, "catalog_hash", None)
-        if on_stage is not None:
-            stage_result = on_stage("retrieval_started")
-            if inspect.isawaitable(stage_result):
-                await stage_result
+        index_version = "pgvector" if vector_store is not None else None
+        await _emit_stage(on_stage, "retrieval_started")
         retrieval_started = time.perf_counter()
         try:
-            ranked_passages = self.retriever.retrieve(
-                query=retrieval_query, top_k=top_k, document_ids=document_ids
+            ranked_passages = await self.retriever.retrieve(
+                query=retrieval_query, top_k=top_k, document_ids=document_ids,
+                workspace_ids=workspace_ids,
             )
         except Exception as exc:
             _log_trace(trace_id, "rag_stage_failed", stage="retrieval", error_type=type(exc).__name__)
@@ -168,13 +176,10 @@ class QAChain:
             latency_ms=retrieval_ms,
         )
         expansion_started = time.perf_counter()
-        qa_evidence_passages = expand_comparison_table_evidence(
+        qa_evidence_passages = await expand_comparison_table_evidence(
             self.retriever, question, ranked_passages
         )
-        if on_stage is not None:
-            stage_result = on_stage("evidence_prepared")
-            if inspect.isawaitable(stage_result):
-                await stage_result
+        await _emit_stage(on_stage, "evidence_prepared")
         expansion_ms = round((time.perf_counter() - expansion_started) * 1000, 2)
         _log_trace(
             trace_id, "rag_evidence_expansion",
@@ -227,11 +232,8 @@ class QAChain:
         if self.groq_client is None and not settings.GROQ_API_KEY:
             raise MissingModelConfiguration("Research answer generation is not configured.")
         client = self.groq_client or get_groq_client()
+        await _emit_stage(on_stage, "generation_started")
         generation_started = time.perf_counter()
-        if on_stage is not None:
-            stage_result = on_stage("generation_started")
-            if inspect.isawaitable(stage_result):
-                await stage_result
         try:
             if provider_stream and callable(getattr(client, "complete_stream", None)):
                 response = await client.complete_stream(
@@ -248,9 +250,9 @@ class QAChain:
             raise
         generation_ms = round((time.perf_counter() - generation_started) * 1000, 2)
         raw_citation_refs = {
-            (int(match.group(1)), int(match.group(2)))
+            (match.group(1).strip().lower(), int(match.group(2)))
             for match in re.finditer(
-                r"\[?\(?\s*Doc(?:ument)?\s*(\d+)\s*,?\s*Page\s*(\d+)\s*\]?\)?",
+                r"\[?\(?\s*Doc(?:ument)?\s*([0-9a-fA-F][0-9a-fA-F-]*)\s*,?\s*Page\s*(\d+)\s*\]?\)?",
                 response, re.IGNORECASE,
             )
         }
@@ -273,10 +275,7 @@ class QAChain:
                 response, qa_evidence_passages
             )
 
-        if on_stage is not None:
-            stage_result = on_stage("citation_validation")
-            if inspect.isawaitable(stage_result):
-                await stage_result
+        await _emit_stage(on_stage, "citation_validation")
 
         _log_trace(
             trace_id, "rag_generation_validation",

@@ -92,7 +92,7 @@ def normalize_value(value: object, field: str) -> tuple[str | None, Decimal | No
 
 def _facts(document) -> tuple[dict, set]:
     """Extract explicit table cells and labeled lines, retaining exact evidence."""
-    metadata = document.metadata_json or {}
+    metadata = document.doc_metadata or {}
     pages = metadata.get("pages") or []
     fallback_name = getattr(document, "filename", "document")
     facts: dict[tuple[str, str], list[dict]] = {}
@@ -122,7 +122,7 @@ def _facts(document) -> tuple[dict, set]:
                         continue
                     evidence = " | ".join(cells)
                     fact = {"field": field, "entity": entity, "value": raw_value,
-                            "document_id": document.id, "document_name": fallback_name,
+                            "document_id": str(document.id), "document_name": fallback_name,
                             "version_number": getattr(document, "version_number", 1) or 1,
                             "page_number": page_number,
                             "table_id": table.get("table_index", table_index),
@@ -141,7 +141,7 @@ def _facts(document) -> tuple[dict, set]:
             if not field or not value:
                 continue
             fact = {"field": field, "entity": _entity(fallback_name, fallback_name),
-                    "value": value, "document_id": document.id, "document_name": fallback_name,
+                    "value": value, "document_id": str(document.id), "document_name": fallback_name,
                     "version_number": getattr(document, "version_number", 1) or 1,
                     "page_number": page_number, "table_id": None,
                     "passage_id": f"page-{page_number}-text", "evidence": clean}

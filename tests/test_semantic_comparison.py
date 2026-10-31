@@ -6,7 +6,7 @@ from app.rag.semantic_comparison import compare_document_versions, normalize_val
 def doc(document_id, version, tables=None, text="", name="building.pdf"):
     return SimpleNamespace(
         id=document_id, filename=name, version_number=version,
-        metadata_json={"pages": [{"page_number": 1, "text": text,
+        doc_metadata={"pages": [{"page_number": 1, "text": text,
                                   "tables": tables or []}]},
     )
 
@@ -22,7 +22,7 @@ def test_equivalent_quantity_aliases_are_unchanged_with_exact_citations():
     assert len(result["changes"]) == 1
     item = result["changes"][0]
     assert item["classification"] == "Unchanged"
-    assert item["previous_source"]["document_id"] == 10
+    assert item["previous_source"]["document_id"] == "10"
     assert item["new_source"]["version_number"] == 2
     assert item["previous_source"]["page_number"] == item["new_source"]["page_number"] == 1
 

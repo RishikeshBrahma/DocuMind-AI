@@ -54,7 +54,7 @@ class DocumentProcessor:
         self.normalizer = normalizer or TextNormalizer()
 
     async def process_document(
-        self, db: AsyncSession, document_id: int
+        self, db: AsyncSession, document_id: str
     ):
         """Process one stored PDF, returning its document record when successful.
 
@@ -74,22 +74,19 @@ class DocumentProcessor:
             # Another request owns processing, or this document is already done.
             return document
 
+        temp_path: Path | None = None
         try:
-            source_path = self._resolve_source_path(document.file_path)
-            result = await asyncio.to_thread(self._process_pdf, source_path, document_id)
+            from app.services import storage
+            temp_path = storage.download_to_temp(document.storage_path)
+            result = await asyncio.to_thread(self._process_pdf, temp_path, document_id)
         except DocumentProcessingError as exc:
             await db.rollback()
             document = await repository.get_document(document_id)
             if document is not None:
-                metadata = dict(document.metadata_json or {})
-                metadata["processing"] = {
-                    "status": "failed",
-                    "errors": [str(exc)],
-                }
-                metadata.setdefault("pages", [])
-                document.metadata_json = metadata
-                document.status = "failed"
-                document.progress = 0.0
+                await repository.save_processing_result(
+                    document, pages=[], page_count=0, pdf_metadata={},
+                    errors=[str(exc)],
+                )
                 await db.commit()
             logger.warning("Document processing failed for document {}: {}", document_id, exc)
             return document
@@ -99,18 +96,16 @@ class DocumentProcessor:
             await db.rollback()
             document = await repository.get_document(document_id)
             if document is not None:
-                metadata = dict(document.metadata_json or {})
-                metadata["processing"] = {
-                    "status": "failed",
-                    "errors": ["Unexpected processing error; inspect server logs."],
-                }
-                metadata.setdefault("pages", [])
-                document.metadata_json = metadata
-                document.status = "failed"
-                document.progress = 0.0
+                await repository.save_processing_result(
+                    document, pages=[], page_count=0, pdf_metadata={},
+                    errors=["Unexpected processing error; inspect server logs."],
+                )
                 await db.commit()
             logger.exception("Unexpected document processing error for document {}", document_id)
             raise
+        finally:
+            if temp_path is not None:
+                temp_path.unlink(missing_ok=True)
 
         document = await repository.get_document(document_id)
         if document is None:
@@ -118,7 +113,6 @@ class DocumentProcessor:
         await repository.save_processing_result(
             document,
             pages=result.pages,
-            processed_text=result.processed_text,
             page_count=result.page_count,
             pdf_metadata=result.pdf_metadata,
             errors=result.errors,
@@ -134,19 +128,30 @@ class DocumentProcessor:
         }, sort_keys=True, separators=(",", ":")))
         if result.errors:
             logger.warning("Document {} processing completed with errors", document_id)
-        else:
-            logger.info("Document {} processing completed ({} pages)", document_id, result.page_count)
+            return document
+
+        # Embed the freshly stored pages into the pgvector chunk store so the
+        # document is immediately answerable without a lazy index build.
+        index_started = time.perf_counter()
+        try:
+            from app.rag.indexer import DocumentIndexer
+            from app.dependencies import get_vector_store
+            chunk_count = await DocumentIndexer(get_vector_store()).index_document(document)
+            logger.info(json.dumps({
+                "event": "document_stage", "document_id": document_id,
+                "stage": "vector_indexing", "request_id": get_request_id(),
+                "latency_ms": round((time.perf_counter() - index_started) * 1000, 2),
+                "chunk_count": chunk_count,
+            }, sort_keys=True, separators=(",", ":")))
+        except Exception as exc:
+            # Retrieval is served from Postgres; an embedding failure degrades to
+            # the admin-driven /index rebuild rather than failing the upload.
+            logger.warning("Vector indexing failed for document {} ({}).", document_id, type(exc).__name__)
+
+        logger.info("Document {} processing completed ({} pages)", document_id, result.page_count)
         return document
 
-    def _resolve_source_path(self, file_path: str) -> Path:
-        source = Path(file_path).resolve()
-        if not source.is_relative_to(self.upload_dir):
-            raise DocumentProcessingError("Stored PDF path is outside the upload directory.")
-        if not source.is_file():
-            raise DocumentProcessingError("Stored PDF source file is missing.")
-        return source
-
-    def _process_pdf(self, source_path: Path, document_id: int) -> ProcessingResult:
+    def _process_pdf(self, source_path: Path, document_id: str) -> ProcessingResult:
         total_started = time.perf_counter()
         stage_started = total_started
         try:

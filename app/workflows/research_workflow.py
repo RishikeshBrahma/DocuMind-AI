@@ -7,7 +7,7 @@ from loguru import logger
 class ResearchState(TypedDict):
     """State for the research workflow."""
     question: str
-    document_ids: list[int] | None
+    document_ids: list[str] | None
     retrieved_passages: list[dict] | None
     context: str | None
     answer: str | None
@@ -16,16 +16,15 @@ class ResearchState(TypedDict):
     iteration: int
 
 
-def retrieve_passages(state: ResearchState) -> ResearchState:
-    """Retrieve relevant passages from vector store."""
+async def retrieve_passages(state: ResearchState) -> ResearchState:
+    """Retrieve relevant passages from the Postgres/pgvector store."""
+    from app.dependencies import get_vector_store
     from app.rag.retriever import Retriever
-    from app.rag.vector_store import VectorStore
-    from app.config import settings
 
-    vector_store = VectorStore(index_dir=str(settings.VECTOR_INDEX_DIR))
+    vector_store = get_vector_store()
     retriever = Retriever(vector_store)
 
-    passages = retriever.retrieve(
+    passages = await retriever.retrieve(
         query=state["question"],
         document_ids=state.get("document_ids"),
         top_k=5,

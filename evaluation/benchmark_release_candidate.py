@@ -4,6 +4,11 @@ Uses the locally cached embedding model and an isolated temporary SQLite/index
 directory. The extraction client is a deterministic stub; no provider call is
 made, so extraction timings exclude LLM latency. Research timing covers durable
 answer-result persistence, not indexing, retrieval, or provider generation.
+
+NOTE: this harness targets the pre-Supabase SQLite/FAISS backend that produced the
+``benchmark.release-candidate.20261030*.json`` artifacts. The backend now runs only
+on Supabase Postgres + pgvector, so it refuses to run until it is ported to an
+isolated Postgres test database (see ``tests/conftest.py``).
 """
 from __future__ import annotations
 
@@ -273,6 +278,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True, help="New JSON artifact path; existing files are never overwritten.")
     args = parser.parse_args()
+    parser.exit(2, "This benchmark targets the retired SQLite/FAISS backend and has not "
+                   "been ported to Supabase Postgres + pgvector yet.
+")
     output = args.output.resolve()
     if PROJECT_ROOT not in output.parents or output.suffix.casefold() != ".json":
         parser.error("Output must be a JSON file inside the repository.")
