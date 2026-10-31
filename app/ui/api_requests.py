@@ -19,6 +19,7 @@ class APIRequestSettings(BaseSettings):
     API_UPLOAD_READ_TIMEOUT_SECONDS: float = Field(default=180.0, gt=0, le=600)
     API_RESEARCH_READ_TIMEOUT_SECONDS: float = Field(default=90.0, gt=0, le=300)
     API_SUMMARIZE_READ_TIMEOUT_SECONDS: float = Field(default=120.0, gt=0, le=300)
+    AUTH_ENABLED: bool = False
 
     @field_validator(
         "API_CONNECT_TIMEOUT_SECONDS", "API_UPLOAD_READ_TIMEOUT_SECONDS",
@@ -40,11 +41,14 @@ settings = APIRequestSettings()
 def request_timeout(operation: str) -> tuple[float, float]:
     """Return (connect, read) timeouts for a supported UI operation."""
     read_timeouts = {
+        "default": 60.0,
         "list_documents": 10.0,
         "research_status": 10.0,
+        "research_events": 20.0,
         "upload": settings.API_UPLOAD_READ_TIMEOUT_SECONDS,
         "research": settings.API_RESEARCH_READ_TIMEOUT_SECONDS,
         "summarize": settings.API_SUMMARIZE_READ_TIMEOUT_SECONDS,
+        "auth": 10.0,
     }
     if operation not in read_timeouts:
         raise ValueError(f"Unknown API operation: {operation}")
@@ -54,6 +58,17 @@ def request_timeout(operation: str) -> tuple[float, float]:
 def api_request(method: str, url: str, operation: str, **kwargs):
     """Send one non-retried API request with configured limits and safe timing logs."""
     started = time.perf_counter()
+    headers = dict(kwargs.pop("headers", {}) or {})
+    token = None
+    try:
+        import streamlit as st
+        token = st.session_state.get("documind_access_token")
+    except Exception:
+        pass
+    if token:
+        headers.setdefault("Authorization", f"Bearer {token}")
+    if headers:
+        kwargs["headers"] = headers
     try:
         response = getattr(requests, method.lower())(
             url, timeout=request_timeout(operation), **kwargs
@@ -74,6 +89,54 @@ def api_request(method: str, url: str, operation: str, **kwargs):
         "failure_category": "http_error" if response.status_code >= 400 else None,
     }, sort_keys=True, separators=(",", ":")))
     return response
+
+
+def api_stream_events(url: str, *, after_event_id: int = 0):
+    """Yield replayable SSE frames using the current bearer identity."""
+    headers = {"Accept": "text/event-stream"}
+    try:
+        import streamlit as st
+        token = st.session_state.get("documind_access_token")
+    except Exception:
+        token = None
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    response = requests.get(
+        url, params={"after_event_id": after_event_id}, headers=headers,
+        stream=True, timeout=request_timeout("research_events"),
+    )
+    response.raise_for_status()
+    event_id = None
+    event_name = "message"
+    data_lines = []
+    try:
+        for line in response.iter_lines(decode_unicode=True):
+            if line is None:
+                continue
+            if isinstance(line, bytes):
+                line = line.decode("utf-8", errors="replace")
+            if not line:
+                if data_lines:
+                    try:
+                        payload = json.loads("\n".join(data_lines))
+                    except (TypeError, ValueError):
+                        payload = {}
+                    yield {"id": int(event_id) if event_id and event_id.isdigit() else None,
+                           "event": event_name, "data": payload}
+                event_id, event_name, data_lines = None, "message", []
+                continue
+            if line.startswith(":"):
+                continue
+            key, _, value = line.partition(":")
+            value = value[1:] if value.startswith(" ") else value
+            if key == "id":
+                event_id = value
+            elif key == "event":
+                event_name = value
+            elif key == "data":
+                data_lines.append(value)
+    finally:
+        response.close()
 
 
 def request_error_message(operation: str, error: requests.RequestException) -> str:

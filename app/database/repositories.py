@@ -36,10 +36,15 @@ class DocumentRepository:
         )
         return result.scalar_one_or_none()
 
-    async def list_documents(self) -> list[Document]:
-        """List all documents."""
+    async def list_documents(self, document_ids: list[int] | None = None) -> list[Document]:
+        """List documents, optionally constrained in SQL to an authorized ID set."""
+        if document_ids == []:
+            return []
+        statement = select(Document)
+        if document_ids is not None:
+            statement = statement.where(Document.id.in_(document_ids))
         result = await self.db.execute(
-            select(Document).order_by(Document.created_at.desc())
+            statement.order_by(Document.created_at.desc())
         )
         return list(result.scalars().all())
 
@@ -111,13 +116,18 @@ class ExtractionRepository:
         self.db = db
 
     async def save_extraction(
-        self, document_id: int, extracted_data: dict, schema_type: str = "default"
+        self, document_id: int, extracted_data: dict, schema_type: str = "default",
+        *, template_id: int | None = None, template_version: int | None = None,
+        template_snapshot: dict | None = None,
     ) -> Extraction:
         """Save extraction results."""
         extraction = Extraction(
             document_id=document_id,
             extracted_data=extracted_data,
             schema_type=schema_type,
+            template_id=template_id,
+            template_version=template_version,
+            template_snapshot=template_snapshot,
         )
         self.db.add(extraction)
         await self.db.flush()
@@ -172,6 +182,18 @@ class ExtractionRepository:
                 elif log.action == "edited" and "provenance" in details:
                     context["provenance"] = details["provenance"]
                     context["validation"] = details.get("validation", context.get("validation", {}))
+                    context["reviewer"] = log.reviewer
+                    context["reviewed_at"] = log.created_at.isoformat()
+                    context["review_status"] = "edited"
+                if details.get("extraction_id") == extraction_id and log.action in {"approved", "rejected"}:
+                    context["reviewer"] = log.reviewer
+                    context["reviewed_at"] = details.get("reviewed_at") or log.created_at.isoformat()
+                    context["review_status"] = log.action
+        extraction = await self.db.get(Extraction, extraction_id)
+        if extraction is not None:
+            context["template_id"] = extraction.template_id
+            context["template_version"] = extraction.template_version
+            context["template_snapshot"] = extraction.template_snapshot
         return context
 
     async def update_review_status(
@@ -241,12 +263,14 @@ class AuditRepository:
             for log in logs
         ]
 
-    async def get_conflict_resolutions(self) -> dict[str, dict]:
-        """Return the most recent explicit decision for every conflict ID."""
-        result = await self.db.execute(
-            select(AuditLog).where(AuditLog.action == "conflict_resolved")
-            .order_by(AuditLog.created_at.asc())
-        )
+    async def get_conflict_resolutions(self, document_ids: list[int] | None = None) -> dict[str, dict]:
+        """Return decisions attached to the requested documents only."""
+        statement = select(AuditLog).where(AuditLog.action == "conflict_resolved")
+        if document_ids is not None:
+            if not document_ids:
+                return {}
+            statement = statement.where(AuditLog.document_id.in_(document_ids))
+        result = await self.db.execute(statement.order_by(AuditLog.created_at.asc()))
         resolutions = {}
         for log in result.scalars().all():
             details = log.details or {}

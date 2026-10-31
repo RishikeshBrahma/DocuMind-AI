@@ -77,7 +77,7 @@ class VectorStore:
                 digest.update(block)
         return digest.hexdigest()
 
-    def search(self, query: str, top_k: int = 5) -> list[dict]:
+    def search(self, query: str, top_k: int = 5, document_ids: list[int] | tuple[int, ...] | None = None) -> list[dict]:
         """Return nearest chunks, safely handling an empty index and bounded top-k."""
         if top_k <= 0:
             return []
@@ -90,10 +90,13 @@ class VectorStore:
             raise VectorStoreError("Query embedding dimension differs from the saved index.")
         faiss.normalize_L2(query_embedding)
         scores, indices = self.index.search(query_embedding, min(top_k, len(self.metadata)))
+        allowed = set(document_ids) if document_ids is not None else None
         results = []
         for score, idx in zip(scores[0], indices[0]):
             if 0 <= idx < len(self.metadata):
                 result = dict(self.metadata[idx])
+                if allowed is not None and result.get("document_id") not in allowed:
+                    continue
                 result["score"] = float(score)
                 results.append(result)
         return results

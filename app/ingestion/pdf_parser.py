@@ -45,12 +45,14 @@ class PDFParser:
         return metadata
 
     def extract_text_blocks(self, file_path: str) -> list[dict]:
-        """Extract text blocks with position info for layout analysis."""
+        """Extract text blocks with their original PyMuPDF page coordinates."""
         doc = fitz.open(file_path)
         blocks = []
         for page_num in range(len(doc)):
             page = doc[page_num]
             for block in page.get_text("blocks"):
+                if len(block) < 7 or not isinstance(block[4], str) or not block[4].strip():
+                    continue
                 blocks.append({
                     "page": page_num + 1,
                     "x0": block[0],
@@ -62,3 +64,24 @@ class PDFParser:
                 })
         doc.close()
         return blocks
+
+    def extract_text_geometry(self, file_path: str) -> dict[int, list[dict]]:
+        """Return actual native-text block boxes grouped by one-based page.
+
+        OCR-created text has no trustworthy PDF text coordinates and is not
+        represented here. Coordinates are copied from PyMuPDF's source page.
+        """
+        pages: dict[int, list[dict]] = {}
+        for block in self.extract_text_blocks(file_path):
+            page = block.get("page")
+            if not isinstance(page, int) or page < 1:
+                continue
+            rect = [block.get("x0"), block.get("y0"), block.get("x1"), block.get("y1")]
+            if not all(isinstance(value, (int, float)) for value in rect):
+                continue
+            pages.setdefault(page, []).append({
+                "bbox": [float(value) for value in rect],
+                "text": block["text"],
+                "block_type": block.get("block_type"),
+            })
+        return pages

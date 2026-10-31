@@ -1,5 +1,6 @@
 """Groq API client for LLM interactions."""
 import re
+import asyncio
 
 from groq import Groq
 from loguru import logger
@@ -112,6 +113,57 @@ class GroqClient:
             details = _error_diagnostics(e, self.model, api_key=self.client.api_key)
             logger.warning(
                 "Groq API request failed ({}): status={} code={} request_id={} model={} message={}",
+                type(e).__name__, details["status"], details["code"],
+                details["request_id"], details["model"], details["message"],
+            )
+            raise
+
+    async def complete_stream(
+        self,
+        prompt: str,
+        system_prompt: str = "",
+        temperature: float = 0.1,
+        max_tokens: int = 4096,
+    ) -> str:
+        """Collect provider-streamed text without exposing unvalidated partial output.
+
+        Generation remains buffered inside the backend so the RAG citation and
+        authorization guards can run before any answer text reaches a client.
+        """
+        messages = []
+        if system_prompt:
+            messages.append({"role": "system", "content": system_prompt})
+        messages.append({"role": "user", "content": prompt})
+
+        def collect() -> str:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=messages,
+                temperature=temperature,
+                max_completion_tokens=max_tokens,
+                stream=True,
+            )
+            pieces = []
+            for chunk in response:
+                choices = getattr(chunk, "choices", None) or []
+                if not choices:
+                    continue
+                delta = getattr(choices[0], "delta", None)
+                value = getattr(delta, "content", None) if delta is not None else None
+                if isinstance(value, str) and value:
+                    pieces.append(value)
+            return "".join(pieces)
+
+        try:
+            result = await asyncio.to_thread(collect)
+            if not result:
+                raise ValueError("Streaming provider returned no answer text.")
+            logger.debug("Groq streamed response: {} chars", len(result))
+            return result
+        except Exception as e:
+            details = _error_diagnostics(e, self.model, api_key=self.client.api_key)
+            logger.warning(
+                "Groq streaming request failed ({}): status={} code={} request_id={} model={} message={}",
                 type(e).__name__, details["status"], details["code"],
                 details["request_id"], details["model"], details["message"],
             )

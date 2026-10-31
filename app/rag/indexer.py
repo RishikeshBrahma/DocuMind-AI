@@ -46,6 +46,8 @@ class DocumentIndexer:
         """Collect only chunk inputs, without creating chunks or loading a model."""
         sources = []
         for document in sorted(documents, key=lambda item: item.id):
+            if not getattr(document, "is_current", True):
+                continue
             processing = (document.metadata_json or {}).get("processing", {})
             pages = (document.metadata_json or {}).get("pages") or []
             if (document.status != "completed" or processing.get("errors")
@@ -71,6 +73,7 @@ class DocumentIndexer:
             sources.append({
                 "document_id": document.id,
                 "filename": document.filename,
+                "version_number": getattr(document, "version_number", 1) or 1,
                 "text_pages": text_pages,
                 "table_pages": table_pages,
             })
@@ -108,6 +111,9 @@ class DocumentIndexer:
                     content, document_id=document_id, filename=filename,
                     source_type=source_type,
                 )
+                for chunk in page_chunks:
+                    chunk["version_number"] = source["version_number"]
+                    chunk.setdefault("metadata", {})["version_number"] = source["version_number"]
                 chunks.extend(page_chunks)
         return chunks, DocumentIndexer.catalog_hash_for_documents(documents)
 

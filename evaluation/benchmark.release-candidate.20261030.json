@@ -1,0 +1,51 @@
+{
+  "created_at": "2026-10-30T16:30:55Z",
+  "environment": {
+    "platform": "Windows-11-10.0.26220-SP0",
+    "python": "3.14.7",
+    "embedding_model": "all-MiniLM-L6-v2",
+    "embedding_dimension": 384,
+    "device": "CPU-only evaluation environment",
+    "auth_enabled": false,
+    "database": "temporary isolated SQLite",
+    "network_model_calls": 0
+  },
+  "corpus": {
+    "documents": 8,
+    "pages_per_document": 3,
+    "chunks": 24,
+    "synthetic": true
+  },
+  "index": {
+    "cold_total_ms": 475.048,
+    "warm_reuse_ms": 0.592,
+    "cold_chunk_generation_ms": 3.91,
+    "cold_catalog_hash_ms": 0.2,
+    "cold_embedding_ms": 435.67,
+    "cold_faiss_construct_ms": 0.1,
+    "cold_index_persist_ms": 33.56,
+    "warm_rebuilt": false
+  },
+  "retrieval": {
+    "scope": "one authorized synthetic document per query; dense only; top_k=5",
+    "query_count": 8,
+    "mean_ms": 19.725,
+    "median_ms": 19.123,
+    "max_ms": 22.256
+  },
+  "workflow_timings_ms": {
+    "semantic_comparison": 4.928,
+    "extraction_postprocessing_with_instant_stub_provider": 1.135,
+    "research_job_result_persistence_only": 23.261,
+    "xlsx_export": 111.715,
+    "csv_export": 0.966
+  },
+  "peak_working_set_bytes_process_total": 695316480,
+  "limits": [
+    "Synthetic eight-document corpus; not a production capacity or SLA result.",
+    "Extraction stub excludes provider/model latency.",
+    "Research timing measures validated-result persistence only, not indexing/retrieval/generation.",
+    "No reranker loaded; no reranker memory or latency measurement.",
+    "Peak working set is process-wide, including interpreter and embedding-model initialization."
+  ]
+}

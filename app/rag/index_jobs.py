@@ -2,13 +2,16 @@
 import asyncio
 import contextvars
 import json
+import os
+import socket
 from datetime import datetime
 from uuid import uuid4
 
 from loguru import logger
-from sqlalchemy import update
+from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 
-from app.database.models import IndexBuildJob
+from app.database.models import IndexBuildJob, RuntimeLease
 from app.database.session import async_session_factory
 from app.observability import (
     get_request_id, reset_build_id, set_build_id,
@@ -24,9 +27,108 @@ class IndexBuildManager:
         self._active: dict[str, tuple[str, asyncio.Task]] = {}
         self._tasks: set[asyncio.Task] = set()
         self._stopping = False
+        self._owner_id = uuid4().hex
+        self._owns_runtime_lease = False
+
+    @staticmethod
+    def _pid_is_alive(pid: int) -> bool:
+        if os.name == "nt":
+            import ctypes
+
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            open_process = kernel32.OpenProcess
+            open_process.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
+            open_process.restype = ctypes.c_void_p
+            get_exit_code = kernel32.GetExitCodeProcess
+            get_exit_code.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
+            get_exit_code.restype = ctypes.c_int
+            close_handle = kernel32.CloseHandle
+            close_handle.argtypes = [ctypes.c_void_p]
+            close_handle.restype = ctypes.c_int
+
+            handle = open_process(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+            if not handle:
+                error = ctypes.get_last_error()
+                if error == 5:  # Access denied still proves that the process exists.
+                    return True
+                if error in {6, 87}:  # Invalid handle or PID does not identify a process.
+                    return False
+                raise ctypes.WinError(error)
+            try:
+                exit_code = ctypes.c_uint32()
+                if not get_exit_code(handle, ctypes.byref(exit_code)):
+                    error = ctypes.get_last_error()
+                    if error == 5:
+                        return True
+                    raise ctypes.WinError(error)
+                return exit_code.value == 259  # STILL_ACTIVE
+            finally:
+                close_handle(handle)
+        try:
+            os.kill(pid, 0)
+            return True
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+
+    async def start(self) -> None:
+        """Take an exclusive durable process lease before recovery/building."""
+        if self._owns_runtime_lease:
+            return
+        hostname, pid = socket.gethostname(), os.getpid()
+        startup_error = None
+        try:
+            async with async_session_factory() as session:
+                lease = await session.get(RuntimeLease, "api-index-builder")
+                if lease is not None and lease.owner_id != self._owner_id:
+                    if lease.hostname != hostname:
+                        startup_error = RuntimeError("Another host owns the SQLite index-builder lease; manual recovery is required.")
+                    elif self._pid_is_alive(lease.pid):
+                        startup_error = RuntimeError("Another API process is active. DocuMind currently supports one API worker.")
+                    else:
+                        lease.owner_id = self._owner_id
+                        lease.hostname = hostname
+                        lease.pid = pid
+                        lease.acquired_at = datetime.utcnow()
+                elif lease is None:
+                    session.add(RuntimeLease(
+                        name="api-index-builder", owner_id=self._owner_id,
+                        hostname=hostname, pid=pid, acquired_at=datetime.utcnow(),
+                    ))
+                if startup_error is None:
+                    await session.commit()
+                    self._owns_runtime_lease = True
+                else:
+                    await session.rollback()
+                    await session.close()
+        except IntegrityError as exc:
+            # Another process won the no-row race. Fail closed; never recover its jobs.
+            raise RuntimeError("Another API process acquired the runtime lease during startup.") from exc
+        if startup_error is not None:
+            raise startup_error
+        # Recovery only runs while holding the singleton lease, so it cannot
+        # interrupt a live builder in another worker.
+        try:
+            await self.recover_abandoned()
+        except Exception:
+            await self._release_runtime_lease()
+            raise
+
+    async def _release_runtime_lease(self) -> None:
+        if not self._owns_runtime_lease:
+            return
+        async with async_session_factory() as session:
+            lease = await session.get(RuntimeLease, "api-index-builder")
+            if lease and lease.owner_id == self._owner_id:
+                await session.delete(lease)
+                await session.commit()
+        self._owns_runtime_lease = False
 
     async def recover_abandoned(self) -> None:
         """Mark builds left pending/running by a prior process as interrupted."""
+        if not self._owns_runtime_lease:
+            raise RuntimeError("Acquire the runtime lease before recovering index jobs.")
         async with async_session_factory() as session:
             await session.execute(
                 update(IndexBuildJob)
@@ -35,7 +137,7 @@ class IndexBuildManager:
             )
             await session.commit()
 
-    async def ready_or_enqueue(self, documents: list, vector_store) -> dict:
+    async def ready_or_enqueue(self, documents: list, vector_store, user_id: int | None = None) -> dict:
         """Return ready for an exact corpus hash, otherwise a durable build ID."""
         catalog_hash = DocumentIndexer.catalog_hash_for_documents(documents)
         async with self._lock:
@@ -43,7 +145,28 @@ class IndexBuildManager:
                 raise RuntimeError("Index build service is shutting down.")
             active = self._active.get(catalog_hash)
             if active:
+                if user_id is not None:
+                    async with async_session_factory() as session:
+                        job = await session.get(IndexBuildJob, active[0])
+                        if job:
+                            authorized = set(job.authorized_user_ids or [])
+                            authorized.add(user_id)
+                            job.authorized_user_ids = sorted(authorized)
+                            await session.commit()
                 return {"status": "pending", "job_id": active[0], "catalog_hash": catalog_hash}
+
+            async with async_session_factory() as session:
+                persisted = await session.scalar(select(IndexBuildJob).where(
+                    IndexBuildJob.catalog_hash == catalog_hash,
+                    IndexBuildJob.status.in_(["pending", "running"]),
+                ))
+                if persisted is not None:
+                    authorized = set(persisted.authorized_user_ids or [])
+                    if user_id is not None:
+                        authorized.add(user_id)
+                        persisted.authorized_user_ids = sorted(authorized)
+                    await session.commit()
+                    return {"status": "pending", "job_id": persisted.id, "catalog_hash": catalog_hash}
 
             # Do not wait behind another cold build merely to load the prior
             # generation. A different corpus version can be queued immediately.
@@ -56,12 +179,28 @@ class IndexBuildManager:
                 return {"status": "ready", "catalog_hash": catalog_hash}
 
             job_id = uuid4().hex
-            async with async_session_factory() as session:
-                session.add(IndexBuildJob(
+            try:
+                async with async_session_factory() as session:
+                    session.add(IndexBuildJob(
                     id=job_id, catalog_hash=catalog_hash, status="pending",
                     created_at=datetime.utcnow(),
-                ))
-                await session.commit()
+                    owner_user_id=user_id,
+                    authorized_user_ids=[user_id] if user_id is not None else [],
+                    document_scope=sorted({doc.id for doc in documents}),
+                    ))
+                    await session.commit()
+            except IntegrityError:
+                async with async_session_factory() as session:
+                    winner = await session.scalar(select(IndexBuildJob).where(
+                        IndexBuildJob.catalog_hash == catalog_hash,
+                        IndexBuildJob.status.in_(["pending", "running"]),
+                    ))
+                    if winner is None:
+                        raise
+                    if user_id is not None:
+                        winner.authorized_user_ids = sorted(set(winner.authorized_user_ids or []) | {user_id})
+                        await session.commit()
+                    return {"status": "pending", "job_id": winner.id, "catalog_hash": catalog_hash}
             task = asyncio.create_task(
                 self._run(job_id, catalog_hash, list(documents), vector_store),
                 name=f"rag-index-{job_id}",
@@ -148,5 +287,5 @@ class IndexBuildManager:
             task.cancel()
         if self._tasks:
             await asyncio.gather(*tuple(self._tasks), return_exceptions=True)
-        await self.recover_abandoned()
+        await self._release_runtime_lease()
 

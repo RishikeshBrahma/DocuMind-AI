@@ -1,0 +1,1862 @@
+{
+  "citations": {},
+  "component_status": {
+    "citations": {
+      "available": false,
+      "reason": "This retrieval-only run did not execute this component."
+    },
+    "conflicts": {
+      "available": false,
+      "reason": "This retrieval-only run did not execute this component."
+    },
+    "extractions": {
+      "available": false,
+      "reason": "This retrieval-only run did not execute this component."
+    },
+    "provenance": {
+      "available": false,
+      "reason": "This retrieval-only run did not execute this component."
+    },
+    "retrieval": {
+      "available": true,
+      "method": "DocuMind Retriever over persisted FAISS index"
+    }
+  },
+  "conflicts": {},
+  "extractions": {},
+  "provenance": {},
+  "qa_evidence": {
+    "amber-land-area": [
+      {
+        "chunk_id": "98254db2a9f92db171eb16263a154f9252e71bb494ca85d7d005333618fad139",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel\nEntity: Amber\nParcel ID: SYN-AMBER\nLand area: 8 acres\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.630528450012207,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "08e0df2f8e8f8e87ab4a27d525f2e034621222a30506e6c9fbe60fdc633abd21",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel · Survey\nField\nValue\nSupported area units\nacres, hectares\nField\nValue\nSurvey confidence\n90 percent\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.5153498649597168,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "2af0204c70df2562a04aab08329f572bb0ecb539ea40ea2a4252a2a61d06eb13",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Supported area units | acres, hectares |\n| Field | Value |\n| Survey confidence | 90 percent |",
+        "page_number": 2,
+        "score": 0.27482283115386963,
+        "source_type": "table"
+      }
+    ],
+    "amber-supported-area-units": [
+      {
+        "chunk_id": "98254db2a9f92db171eb16263a154f9252e71bb494ca85d7d005333618fad139",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel\nEntity: Amber\nParcel ID: SYN-AMBER\nLand area: 8 acres\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.5565950274467468,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "08e0df2f8e8f8e87ab4a27d525f2e034621222a30506e6c9fbe60fdc633abd21",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel · Survey\nField\nValue\nSupported area units\nacres, hectares\nField\nValue\nSurvey confidence\n90 percent\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.5425118803977966,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "2af0204c70df2562a04aab08329f572bb0ecb539ea40ea2a4252a2a61d06eb13",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Supported area units | acres, hectares |\n| Field | Value |\n| Survey confidence | 90 percent |",
+        "page_number": 2,
+        "score": 0.38529646396636963,
+        "source_type": "table"
+      }
+    ],
+    "ambiguous-copper-measurement": [
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.6347761154174805,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.5715296268463135,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "score": 0.2842332124710083,
+        "source_type": "table"
+      }
+    ],
+    "ambiguous-copper-rate": [
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.661586344242096,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.6065911054611206,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "score": 0.35083848237991333,
+        "source_type": "table"
+      }
+    ],
+    "ambiguous-parcel-unit": [
+      {
+        "chunk_id": "98254db2a9f92db171eb16263a154f9252e71bb494ca85d7d005333618fad139",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel\nEntity: Amber\nParcel ID: SYN-AMBER\nLand area: 8 acres\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.5648797750473022,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "08e0df2f8e8f8e87ab4a27d525f2e034621222a30506e6c9fbe60fdc633abd21",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel · Survey\nField\nValue\nSupported area units\nacres, hectares\nField\nValue\nSurvey confidence\n90 percent\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.46631142497062683,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "2af0204c70df2562a04aab08329f572bb0ecb539ea40ea2a4252a2a61d06eb13",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Supported area units | acres, hectares |\n| Field | Value |\n| Survey confidence | 90 percent |",
+        "page_number": 2,
+        "score": 0.12622246146202087,
+        "source_type": "table"
+      }
+    ],
+    "ambiguous-project-price": [
+      {
+        "chunk_id": "d45b81f033f5441410f0efd0e6bc6398afd2efa70d6ee1e913a55b365f04f0a3",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project\nEntity: Cobalt\nProject ID: SYN-COBALT\nStart date: 2025-02-10\nDuration: 18 months\nBudget: $2.4 million\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.6171054840087891,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "11f556d9abcae88961ee2cfefd9d2418df9a40d971e98507fff82621ce4b0079",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project · Procurement\nField\nValue\nUnit price\n$120 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.5769184827804565,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "fb284d665994a2521ad22e5eea06d74c3328e5021238311762d7f6321bba9c68",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Unit price | $120 per item |",
+        "page_number": 2,
+        "score": 0.3826223909854889,
+        "source_type": "table"
+      }
+    ],
+    "cobalt-budget-allocation-alias": [
+      {
+        "chunk_id": "d45b81f033f5441410f0efd0e6bc6398afd2efa70d6ee1e913a55b365f04f0a3",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project\nEntity: Cobalt\nProject ID: SYN-COBALT\nStart date: 2025-02-10\nDuration: 18 months\nBudget: $2.4 million\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.5265365839004517,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "11f556d9abcae88961ee2cfefd9d2418df9a40d971e98507fff82621ce4b0079",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project · Procurement\nField\nValue\nUnit price\n$120 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.4579806327819824,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "fb284d665994a2521ad22e5eea06d74c3328e5021238311762d7f6321bba9c68",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Unit price | $120 per item |",
+        "page_number": 2,
+        "score": 0.35758450627326965,
+        "source_type": "table"
+      }
+    ],
+    "cobalt-start-date": [
+      {
+        "chunk_id": "d45b81f033f5441410f0efd0e6bc6398afd2efa70d6ee1e913a55b365f04f0a3",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project\nEntity: Cobalt\nProject ID: SYN-COBALT\nStart date: 2025-02-10\nDuration: 18 months\nBudget: $2.4 million\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.5953402519226074,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "11f556d9abcae88961ee2cfefd9d2418df9a40d971e98507fff82621ce4b0079",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project · Procurement\nField\nValue\nUnit price\n$120 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.3544197678565979,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "fb284d665994a2521ad22e5eea06d74c3328e5021238311762d7f6321bba9c68",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Unit price | $120 per item |",
+        "page_number": 2,
+        "score": 0.09111134707927704,
+        "source_type": "table"
+      }
+    ],
+    "copper-ambiguous-price-threshold-alias": [
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.5416449904441833,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.523384690284729,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "score": 0.29225635528564453,
+        "source_type": "table"
+      }
+    ],
+    "copper-measurement-period": [
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.542247474193573,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.49510428309440613,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "score": 0.306138277053833,
+        "source_type": "table"
+      }
+    ],
+    "copper-observed-throughput": [
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.7359341979026794,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.5630795955657959,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "score": 0.3166206479072571,
+        "source_type": "table"
+      }
+    ],
+    "copper-pass-percentage": [
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.5287659168243408,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.5165248513221741,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "score": 0.3009040653705597,
+        "source_type": "table"
+      }
+    ],
+    "copper-response-time": [
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.5703802704811096,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.5148835778236389,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "score": 0.4364723861217499,
+        "source_type": "table"
+      }
+    ],
+    "copper-threshold-and-pass-rate": [
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.6372473239898682,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.6280032396316528,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "score": 0.39731931686401367,
+        "source_type": "table"
+      }
+    ],
+    "invalid-footprint-score-alias": [
+      {
+        "chunk_id": "2a1c6932832244bd60b031f492e0e2d707e8235ed9ba422d14b161c3b29790b5",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Rose Parcel\nEntity: Rose\nParcel ID: SYN-ROSE\nThe Rose parcel's site size is 2 hectares.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.5771274566650391,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "0a858f8514196d0905f36da21165e7ae483a4a5ccfcfac6511b6970f1ab3a194",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Rose Parcel · Survey\nField\nValue\nLand area\n2 hectares\nField\nValue\nSupported area units\nhectares, acres\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.4494827091693878,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "f305fe97de485be06c4d5651c72b669ecdc704447805c7bf3bd85f86ffb35a88",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Land area | 2 hectares |\n| Field | Value |\n| Supported area units | hectares, acres |",
+        "page_number": 2,
+        "score": 0.2327057272195816,
+        "source_type": "table"
+      }
+    ],
+    "lilac-completion-rate": [
+      {
+        "chunk_id": "599a9a7c2824d06adce8d433eb5acd8e923a96525ef277694a8f1e67eab00a3a",
+        "document_key": "synthetic_lilac_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Lilac Validation\nEntity: Lilac\nValidation ID: SYN-LILAC\nThe required performance threshold was 85 percent. The completion rate was 90 percent.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.6822384595870972,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a57acdf1bb46ff0de28099571fc660fc8e7c399e36d78aee446146d768004af",
+        "document_key": "synthetic_lilac_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Lilac Validation · Measurements\nMeasurement period: 45 days\nMedian response time: 220 milliseconds\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.5902761220932007,
+        "source_type": "text"
+      }
+    ],
+    "missing-amber-threshold": [
+      {
+        "chunk_id": "98254db2a9f92db171eb16263a154f9252e71bb494ca85d7d005333618fad139",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel\nEntity: Amber\nParcel ID: SYN-AMBER\nLand area: 8 acres\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.45242953300476074,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "08e0df2f8e8f8e87ab4a27d525f2e034621222a30506e6c9fbe60fdc633abd21",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel · Survey\nField\nValue\nSupported area units\nacres, hectares\nField\nValue\nSurvey confidence\n90 percent\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.41076627373695374,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "2af0204c70df2562a04aab08329f572bb0ecb539ea40ea2a4252a2a61d06eb13",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Supported area units | acres, hectares |\n| Field | Value |\n| Survey confidence | 90 percent |",
+        "page_number": 2,
+        "score": 0.13715285062789917,
+        "source_type": "table"
+      }
+    ],
+    "missing-cobalt-participant-total": [
+      {
+        "chunk_id": "d45b81f033f5441410f0efd0e6bc6398afd2efa70d6ee1e913a55b365f04f0a3",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project\nEntity: Cobalt\nProject ID: SYN-COBALT\nStart date: 2025-02-10\nDuration: 18 months\nBudget: $2.4 million\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.5555003881454468,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "11f556d9abcae88961ee2cfefd9d2418df9a40d971e98507fff82621ce4b0079",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project · Procurement\nField\nValue\nUnit price\n$120 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.4284067749977112,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "fb284d665994a2521ad22e5eea06d74c3328e5021238311762d7f6321bba9c68",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Unit price | $120 per item |",
+        "page_number": 2,
+        "score": 0.2080804705619812,
+        "source_type": "table"
+      }
+    ],
+    "missing-silver-award-date": [
+      {
+        "chunk_id": "f19a40f96e3ad2392ef1a59e47dbc3a8c5d90b7b5ab8a9a91e282775ab827b23",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project\nEntity: Silver\nProject ID: SYN-SILVER\nThe Silver Project began on 2025-03-15 and is scheduled to run for 24 months.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.5709417462348938,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "f7b175494e839a8dc83699422f400c2915d2f1d082a0bfb7ed96219874157d25",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project · Finance\nField\nValue\nBudget\n$2.8 million\nField\nValue\nCost per unit\n$140 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.40066879987716675,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "bf9e390aab2c4f319355089b56cb8bbfb518380e5dac3f564bfd6c03331d1c64",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Budget | $2.8 million |\n| Field | Value |\n| Cost per unit | $140 per item |",
+        "page_number": 2,
+        "score": 0.15727382898330688,
+        "source_type": "table"
+      }
+    ],
+    "parcel-area-comparison": [
+      {
+        "chunk_id": "98254db2a9f92db171eb16263a154f9252e71bb494ca85d7d005333618fad139",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel\nEntity: Amber\nParcel ID: SYN-AMBER\nLand area: 8 acres\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.604768693447113,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "08e0df2f8e8f8e87ab4a27d525f2e034621222a30506e6c9fbe60fdc633abd21",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel · Survey\nField\nValue\nSupported area units\nacres, hectares\nField\nValue\nSurvey confidence\n90 percent\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.5657942295074463,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "0a858f8514196d0905f36da21165e7ae483a4a5ccfcfac6511b6970f1ab3a194",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Rose Parcel · Survey\nField\nValue\nLand area\n2 hectares\nField\nValue\nSupported area units\nhectares, acres\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.5110582709312439,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "2a1c6932832244bd60b031f492e0e2d707e8235ed9ba422d14b161c3b29790b5",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Rose Parcel\nEntity: Rose\nParcel ID: SYN-ROSE\nThe Rose parcel's site size is 2 hectares.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.4972091615200043,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "f305fe97de485be06c4d5651c72b669ecdc704447805c7bf3bd85f86ffb35a88",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Land area | 2 hectares |\n| Field | Value |\n| Supported area units | hectares, acres |",
+        "page_number": 2,
+        "score": 0.3518224358558655,
+        "source_type": "table"
+      }
+    ],
+    "project-budget-comparison": [
+      {
+        "chunk_id": "d45b81f033f5441410f0efd0e6bc6398afd2efa70d6ee1e913a55b365f04f0a3",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project\nEntity: Cobalt\nProject ID: SYN-COBALT\nStart date: 2025-02-10\nDuration: 18 months\nBudget: $2.4 million\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.5035405158996582,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "f7b175494e839a8dc83699422f400c2915d2f1d082a0bfb7ed96219874157d25",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project · Finance\nField\nValue\nBudget\n$2.8 million\nField\nValue\nCost per unit\n$140 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.4719443619251251,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "11f556d9abcae88961ee2cfefd9d2418df9a40d971e98507fff82621ce4b0079",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project · Procurement\nField\nValue\nUnit price\n$120 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.4708561599254608,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "bf9e390aab2c4f319355089b56cb8bbfb518380e5dac3f564bfd6c03331d1c64",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Budget | $2.8 million |\n| Field | Value |\n| Cost per unit | $140 per item |",
+        "page_number": 2,
+        "score": 0.42094066739082336,
+        "source_type": "table"
+      },
+      {
+        "chunk_id": "f19a40f96e3ad2392ef1a59e47dbc3a8c5d90b7b5ab8a9a91e282775ab827b23",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project\nEntity: Silver\nProject ID: SYN-SILVER\nThe Silver Project began on 2025-03-15 and is scheduled to run for 24 months.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.4081200957298279,
+        "source_type": "text"
+      }
+    ],
+    "rose-area-conversion": [
+      {
+        "chunk_id": "2a1c6932832244bd60b031f492e0e2d707e8235ed9ba422d14b161c3b29790b5",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Rose Parcel\nEntity: Rose\nParcel ID: SYN-ROSE\nThe Rose parcel's site size is 2 hectares.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.6436365842819214,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "0a858f8514196d0905f36da21165e7ae483a4a5ccfcfac6511b6970f1ab3a194",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Rose Parcel · Survey\nField\nValue\nLand area\n2 hectares\nField\nValue\nSupported area units\nhectares, acres\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.6143971085548401,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "f305fe97de485be06c4d5651c72b669ecdc704447805c7bf3bd85f86ffb35a88",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Land area | 2 hectares |\n| Field | Value |\n| Supported area units | hectares, acres |",
+        "page_number": 2,
+        "score": 0.4315115809440613,
+        "source_type": "table"
+      }
+    ],
+    "silver-date-paraphrase": [
+      {
+        "chunk_id": "f19a40f96e3ad2392ef1a59e47dbc3a8c5d90b7b5ab8a9a91e282775ab827b23",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project\nEntity: Silver\nProject ID: SYN-SILVER\nThe Silver Project began on 2025-03-15 and is scheduled to run for 24 months.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.6358022689819336,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "f7b175494e839a8dc83699422f400c2915d2f1d082a0bfb7ed96219874157d25",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project · Finance\nField\nValue\nBudget\n$2.8 million\nField\nValue\nCost per unit\n$140 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.44617629051208496,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "bf9e390aab2c4f319355089b56cb8bbfb518380e5dac3f564bfd6c03331d1c64",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Budget | $2.8 million |\n| Field | Value |\n| Cost per unit | $140 per item |",
+        "page_number": 2,
+        "score": 0.14731502532958984,
+        "source_type": "table"
+      }
+    ],
+    "silver-duration": [
+      {
+        "chunk_id": "f19a40f96e3ad2392ef1a59e47dbc3a8c5d90b7b5ab8a9a91e282775ab827b23",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project\nEntity: Silver\nProject ID: SYN-SILVER\nThe Silver Project began on 2025-03-15 and is scheduled to run for 24 months.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.6398842334747314,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "f7b175494e839a8dc83699422f400c2915d2f1d082a0bfb7ed96219874157d25",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project · Finance\nField\nValue\nBudget\n$2.8 million\nField\nValue\nCost per unit\n$140 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.3757799565792084,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "bf9e390aab2c4f319355089b56cb8bbfb518380e5dac3f564bfd6c03331d1c64",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Budget | $2.8 million |\n| Field | Value |\n| Cost per unit | $140 per item |",
+        "page_number": 2,
+        "score": 0.10406402498483658,
+        "source_type": "table"
+      }
+    ],
+    "slate-land-area-units": [
+      {
+        "chunk_id": "eb5fa69d25b524ddd49f0b125969586ea52cba60a41014c0595043c13a7d9937",
+        "document_key": "synthetic_slate_listing_guide.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Slate Listing Guide · Area Units\nSupported land-area units: acres and hectares.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.5560307502746582,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "4fd2db7c851c9801feebd1cdabac6205dfe536a54bd0f111c2b6e3db9d78583c",
+        "document_key": "synthetic_slate_listing_guide.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Slate Listing Guide\nEntity: Slate\nGuide ID: SYN-SLATE\nListing submission methods: owner portal and broker email.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.24483366310596466,
+        "source_type": "text"
+      }
+    ],
+    "slate-listing-submission": [
+      {
+        "chunk_id": "4fd2db7c851c9801feebd1cdabac6205dfe536a54bd0f111c2b6e3db9d78583c",
+        "document_key": "synthetic_slate_listing_guide.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Slate Listing Guide\nEntity: Slate\nGuide ID: SYN-SLATE\nListing submission methods: owner portal and broker email.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.47889867424964905,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "eb5fa69d25b524ddd49f0b125969586ea52cba60a41014c0595043c13a7d9937",
+        "document_key": "synthetic_slate_listing_guide.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Slate Listing Guide · Area Units\nSupported land-area units: acres and hectares.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.19167102873325348,
+        "source_type": "text"
+      }
+    ],
+    "unit-price-comparison": [
+      {
+        "chunk_id": "11f556d9abcae88961ee2cfefd9d2418df9a40d971e98507fff82621ce4b0079",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project · Procurement\nField\nValue\nUnit price\n$120 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.5369186401367188,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "f7b175494e839a8dc83699422f400c2915d2f1d082a0bfb7ed96219874157d25",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project · Finance\nField\nValue\nBudget\n$2.8 million\nField\nValue\nCost per unit\n$140 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.48168420791625977,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "bf9e390aab2c4f319355089b56cb8bbfb518380e5dac3f564bfd6c03331d1c64",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Budget | $2.8 million |\n| Field | Value |\n| Cost per unit | $140 per item |",
+        "page_number": 2,
+        "score": 0.4629262685775757,
+        "source_type": "table"
+      },
+      {
+        "chunk_id": "fb284d665994a2521ad22e5eea06d74c3328e5021238311762d7f6321bba9c68",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Unit price | $120 per item |",
+        "page_number": 2,
+        "score": 0.4525921940803528,
+        "source_type": "table"
+      },
+      {
+        "chunk_id": "d45b81f033f5441410f0efd0e6bc6398afd2efa70d6ee1e913a55b365f04f0a3",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project\nEntity: Cobalt\nProject ID: SYN-COBALT\nStart date: 2025-02-10\nDuration: 18 months\nBudget: $2.4 million\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.44193392992019653,
+        "source_type": "text"
+      }
+    ],
+    "validation-threshold-comparison": [
+      {
+        "chunk_id": "599a9a7c2824d06adce8d433eb5acd8e923a96525ef277694a8f1e67eab00a3a",
+        "document_key": "synthetic_lilac_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Lilac Validation\nEntity: Lilac\nValidation ID: SYN-LILAC\nThe required performance threshold was 85 percent. The completion rate was 90 percent.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.5562595129013062,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "score": 0.5492364168167114,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.526341438293457,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a57acdf1bb46ff0de28099571fc660fc8e7c399e36d78aee446146d768004af",
+        "document_key": "synthetic_lilac_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Lilac Validation · Measurements\nMeasurement period: 45 days\nMedian response time: 220 milliseconds\nSynthetic fixture page 2",
+        "page_number": 2,
+        "score": 0.46205592155456543,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "score": 0.3616664409637451,
+        "source_type": "table"
+      }
+    ]
+  },
+  "retrieval": {
+    "amber-land-area": [
+      {
+        "chunk_id": "98254db2a9f92db171eb16263a154f9252e71bb494ca85d7d005333618fad139",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel\nEntity: Amber\nParcel ID: SYN-AMBER\nLand area: 8 acres\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.630528450012207,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "08e0df2f8e8f8e87ab4a27d525f2e034621222a30506e6c9fbe60fdc633abd21",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel · Survey\nField\nValue\nSupported area units\nacres, hectares\nField\nValue\nSurvey confidence\n90 percent\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.5153498649597168,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "2af0204c70df2562a04aab08329f572bb0ecb539ea40ea2a4252a2a61d06eb13",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Supported area units | acres, hectares |\n| Field | Value |\n| Survey confidence | 90 percent |",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.27482283115386963,
+        "source_type": "table"
+      }
+    ],
+    "amber-supported-area-units": [
+      {
+        "chunk_id": "98254db2a9f92db171eb16263a154f9252e71bb494ca85d7d005333618fad139",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel\nEntity: Amber\nParcel ID: SYN-AMBER\nLand area: 8 acres\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.5565950274467468,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "08e0df2f8e8f8e87ab4a27d525f2e034621222a30506e6c9fbe60fdc633abd21",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel · Survey\nField\nValue\nSupported area units\nacres, hectares\nField\nValue\nSurvey confidence\n90 percent\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.5425118803977966,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "2af0204c70df2562a04aab08329f572bb0ecb539ea40ea2a4252a2a61d06eb13",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Supported area units | acres, hectares |\n| Field | Value |\n| Survey confidence | 90 percent |",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.38529646396636963,
+        "source_type": "table"
+      }
+    ],
+    "ambiguous-copper-measurement": [
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 1,
+        "score": 0.6347761154174805,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 2,
+        "score": 0.5715296268463135,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "rank": 3,
+        "score": 0.2842332124710083,
+        "source_type": "table"
+      }
+    ],
+    "ambiguous-copper-rate": [
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 1,
+        "score": 0.661586344242096,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 2,
+        "score": 0.6065911054611206,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "rank": 3,
+        "score": 0.35083848237991333,
+        "source_type": "table"
+      }
+    ],
+    "ambiguous-parcel-unit": [
+      {
+        "chunk_id": "98254db2a9f92db171eb16263a154f9252e71bb494ca85d7d005333618fad139",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel\nEntity: Amber\nParcel ID: SYN-AMBER\nLand area: 8 acres\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.5648797750473022,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "08e0df2f8e8f8e87ab4a27d525f2e034621222a30506e6c9fbe60fdc633abd21",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel · Survey\nField\nValue\nSupported area units\nacres, hectares\nField\nValue\nSurvey confidence\n90 percent\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.46631142497062683,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "2af0204c70df2562a04aab08329f572bb0ecb539ea40ea2a4252a2a61d06eb13",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Supported area units | acres, hectares |\n| Field | Value |\n| Survey confidence | 90 percent |",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.12622246146202087,
+        "source_type": "table"
+      }
+    ],
+    "ambiguous-project-price": [
+      {
+        "chunk_id": "d45b81f033f5441410f0efd0e6bc6398afd2efa70d6ee1e913a55b365f04f0a3",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project\nEntity: Cobalt\nProject ID: SYN-COBALT\nStart date: 2025-02-10\nDuration: 18 months\nBudget: $2.4 million\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.6171054840087891,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "11f556d9abcae88961ee2cfefd9d2418df9a40d971e98507fff82621ce4b0079",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project · Procurement\nField\nValue\nUnit price\n$120 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.5769184827804565,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "fb284d665994a2521ad22e5eea06d74c3328e5021238311762d7f6321bba9c68",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Unit price | $120 per item |",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.3826223909854889,
+        "source_type": "table"
+      }
+    ],
+    "cobalt-budget-allocation-alias": [
+      {
+        "chunk_id": "d45b81f033f5441410f0efd0e6bc6398afd2efa70d6ee1e913a55b365f04f0a3",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project\nEntity: Cobalt\nProject ID: SYN-COBALT\nStart date: 2025-02-10\nDuration: 18 months\nBudget: $2.4 million\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.5265365839004517,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "11f556d9abcae88961ee2cfefd9d2418df9a40d971e98507fff82621ce4b0079",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project · Procurement\nField\nValue\nUnit price\n$120 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.4579806327819824,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "fb284d665994a2521ad22e5eea06d74c3328e5021238311762d7f6321bba9c68",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Unit price | $120 per item |",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.35758450627326965,
+        "source_type": "table"
+      }
+    ],
+    "cobalt-start-date": [
+      {
+        "chunk_id": "d45b81f033f5441410f0efd0e6bc6398afd2efa70d6ee1e913a55b365f04f0a3",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project\nEntity: Cobalt\nProject ID: SYN-COBALT\nStart date: 2025-02-10\nDuration: 18 months\nBudget: $2.4 million\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.5953402519226074,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "11f556d9abcae88961ee2cfefd9d2418df9a40d971e98507fff82621ce4b0079",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project · Procurement\nField\nValue\nUnit price\n$120 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.3544197678565979,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "fb284d665994a2521ad22e5eea06d74c3328e5021238311762d7f6321bba9c68",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Unit price | $120 per item |",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.09111134707927704,
+        "source_type": "table"
+      }
+    ],
+    "copper-ambiguous-price-threshold-alias": [
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 1,
+        "score": 0.5416449904441833,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 2,
+        "score": 0.523384690284729,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "rank": 3,
+        "score": 0.29225635528564453,
+        "source_type": "table"
+      }
+    ],
+    "copper-measurement-period": [
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 1,
+        "score": 0.542247474193573,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 2,
+        "score": 0.49510428309440613,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "rank": 3,
+        "score": 0.306138277053833,
+        "source_type": "table"
+      }
+    ],
+    "copper-observed-throughput": [
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 1,
+        "score": 0.7359341979026794,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 2,
+        "score": 0.5630795955657959,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "rank": 3,
+        "score": 0.3166206479072571,
+        "source_type": "table"
+      }
+    ],
+    "copper-pass-percentage": [
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 1,
+        "score": 0.5287659168243408,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 2,
+        "score": 0.5165248513221741,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "rank": 3,
+        "score": 0.3009040653705597,
+        "source_type": "table"
+      }
+    ],
+    "copper-response-time": [
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 1,
+        "score": 0.5703802704811096,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 2,
+        "score": 0.5148835778236389,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "rank": 3,
+        "score": 0.4364723861217499,
+        "source_type": "table"
+      }
+    ],
+    "copper-threshold-and-pass-rate": [
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 1,
+        "score": 0.6372473239898682,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 2,
+        "score": 0.6280032396316528,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "rank": 3,
+        "score": 0.39731931686401367,
+        "source_type": "table"
+      }
+    ],
+    "invalid-footprint-score-alias": [
+      {
+        "chunk_id": "2a1c6932832244bd60b031f492e0e2d707e8235ed9ba422d14b161c3b29790b5",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Rose Parcel\nEntity: Rose\nParcel ID: SYN-ROSE\nThe Rose parcel's site size is 2 hectares.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.5771274566650391,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "0a858f8514196d0905f36da21165e7ae483a4a5ccfcfac6511b6970f1ab3a194",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Rose Parcel · Survey\nField\nValue\nLand area\n2 hectares\nField\nValue\nSupported area units\nhectares, acres\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.4494827091693878,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "f305fe97de485be06c4d5651c72b669ecdc704447805c7bf3bd85f86ffb35a88",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Land area | 2 hectares |\n| Field | Value |\n| Supported area units | hectares, acres |",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.2327057272195816,
+        "source_type": "table"
+      }
+    ],
+    "lilac-completion-rate": [
+      {
+        "chunk_id": "599a9a7c2824d06adce8d433eb5acd8e923a96525ef277694a8f1e67eab00a3a",
+        "document_key": "synthetic_lilac_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Lilac Validation\nEntity: Lilac\nValidation ID: SYN-LILAC\nThe required performance threshold was 85 percent. The completion rate was 90 percent.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.6822384595870972,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a57acdf1bb46ff0de28099571fc660fc8e7c399e36d78aee446146d768004af",
+        "document_key": "synthetic_lilac_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Lilac Validation · Measurements\nMeasurement period: 45 days\nMedian response time: 220 milliseconds\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.5902761220932007,
+        "source_type": "text"
+      }
+    ],
+    "missing-amber-threshold": [
+      {
+        "chunk_id": "98254db2a9f92db171eb16263a154f9252e71bb494ca85d7d005333618fad139",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel\nEntity: Amber\nParcel ID: SYN-AMBER\nLand area: 8 acres\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.45242953300476074,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "08e0df2f8e8f8e87ab4a27d525f2e034621222a30506e6c9fbe60fdc633abd21",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel · Survey\nField\nValue\nSupported area units\nacres, hectares\nField\nValue\nSurvey confidence\n90 percent\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.41076627373695374,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "2af0204c70df2562a04aab08329f572bb0ecb539ea40ea2a4252a2a61d06eb13",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Supported area units | acres, hectares |\n| Field | Value |\n| Survey confidence | 90 percent |",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.13715285062789917,
+        "source_type": "table"
+      }
+    ],
+    "missing-cobalt-participant-total": [
+      {
+        "chunk_id": "d45b81f033f5441410f0efd0e6bc6398afd2efa70d6ee1e913a55b365f04f0a3",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project\nEntity: Cobalt\nProject ID: SYN-COBALT\nStart date: 2025-02-10\nDuration: 18 months\nBudget: $2.4 million\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.5555003881454468,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "11f556d9abcae88961ee2cfefd9d2418df9a40d971e98507fff82621ce4b0079",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project · Procurement\nField\nValue\nUnit price\n$120 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.4284067749977112,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "fb284d665994a2521ad22e5eea06d74c3328e5021238311762d7f6321bba9c68",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Unit price | $120 per item |",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.2080804705619812,
+        "source_type": "table"
+      }
+    ],
+    "missing-silver-award-date": [
+      {
+        "chunk_id": "f19a40f96e3ad2392ef1a59e47dbc3a8c5d90b7b5ab8a9a91e282775ab827b23",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project\nEntity: Silver\nProject ID: SYN-SILVER\nThe Silver Project began on 2025-03-15 and is scheduled to run for 24 months.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.5709417462348938,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "f7b175494e839a8dc83699422f400c2915d2f1d082a0bfb7ed96219874157d25",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project · Finance\nField\nValue\nBudget\n$2.8 million\nField\nValue\nCost per unit\n$140 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.40066879987716675,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "bf9e390aab2c4f319355089b56cb8bbfb518380e5dac3f564bfd6c03331d1c64",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Budget | $2.8 million |\n| Field | Value |\n| Cost per unit | $140 per item |",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.15727382898330688,
+        "source_type": "table"
+      }
+    ],
+    "parcel-area-comparison": [
+      {
+        "chunk_id": "98254db2a9f92db171eb16263a154f9252e71bb494ca85d7d005333618fad139",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel\nEntity: Amber\nParcel ID: SYN-AMBER\nLand area: 8 acres\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.604768693447113,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "08e0df2f8e8f8e87ab4a27d525f2e034621222a30506e6c9fbe60fdc633abd21",
+        "document_key": "synthetic_amber_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Amber Parcel · Survey\nField\nValue\nSupported area units\nacres, hectares\nField\nValue\nSurvey confidence\n90 percent\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.5657942295074463,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "0a858f8514196d0905f36da21165e7ae483a4a5ccfcfac6511b6970f1ab3a194",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Rose Parcel · Survey\nField\nValue\nLand area\n2 hectares\nField\nValue\nSupported area units\nhectares, acres\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.5110582709312439,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "2a1c6932832244bd60b031f492e0e2d707e8235ed9ba422d14b161c3b29790b5",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Rose Parcel\nEntity: Rose\nParcel ID: SYN-ROSE\nThe Rose parcel's site size is 2 hectares.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 4,
+        "score": 0.4972091615200043,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "f305fe97de485be06c4d5651c72b669ecdc704447805c7bf3bd85f86ffb35a88",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Land area | 2 hectares |\n| Field | Value |\n| Supported area units | hectares, acres |",
+        "page_number": 2,
+        "rank": 5,
+        "score": 0.3518224358558655,
+        "source_type": "table"
+      }
+    ],
+    "project-budget-comparison": [
+      {
+        "chunk_id": "d45b81f033f5441410f0efd0e6bc6398afd2efa70d6ee1e913a55b365f04f0a3",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project\nEntity: Cobalt\nProject ID: SYN-COBALT\nStart date: 2025-02-10\nDuration: 18 months\nBudget: $2.4 million\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.5035405158996582,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "f7b175494e839a8dc83699422f400c2915d2f1d082a0bfb7ed96219874157d25",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project · Finance\nField\nValue\nBudget\n$2.8 million\nField\nValue\nCost per unit\n$140 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.4719443619251251,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "11f556d9abcae88961ee2cfefd9d2418df9a40d971e98507fff82621ce4b0079",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project · Procurement\nField\nValue\nUnit price\n$120 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.4708561599254608,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "bf9e390aab2c4f319355089b56cb8bbfb518380e5dac3f564bfd6c03331d1c64",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Budget | $2.8 million |\n| Field | Value |\n| Cost per unit | $140 per item |",
+        "page_number": 2,
+        "rank": 4,
+        "score": 0.42094066739082336,
+        "source_type": "table"
+      },
+      {
+        "chunk_id": "f19a40f96e3ad2392ef1a59e47dbc3a8c5d90b7b5ab8a9a91e282775ab827b23",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project\nEntity: Silver\nProject ID: SYN-SILVER\nThe Silver Project began on 2025-03-15 and is scheduled to run for 24 months.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 5,
+        "score": 0.4081200957298279,
+        "source_type": "text"
+      }
+    ],
+    "rose-area-conversion": [
+      {
+        "chunk_id": "2a1c6932832244bd60b031f492e0e2d707e8235ed9ba422d14b161c3b29790b5",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Rose Parcel\nEntity: Rose\nParcel ID: SYN-ROSE\nThe Rose parcel's site size is 2 hectares.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.6436365842819214,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "0a858f8514196d0905f36da21165e7ae483a4a5ccfcfac6511b6970f1ab3a194",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Rose Parcel · Survey\nField\nValue\nLand area\n2 hectares\nField\nValue\nSupported area units\nhectares, acres\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.6143971085548401,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "f305fe97de485be06c4d5651c72b669ecdc704447805c7bf3bd85f86ffb35a88",
+        "document_key": "synthetic_rose_parcel.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Land area | 2 hectares |\n| Field | Value |\n| Supported area units | hectares, acres |",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.4315115809440613,
+        "source_type": "table"
+      }
+    ],
+    "silver-date-paraphrase": [
+      {
+        "chunk_id": "f19a40f96e3ad2392ef1a59e47dbc3a8c5d90b7b5ab8a9a91e282775ab827b23",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project\nEntity: Silver\nProject ID: SYN-SILVER\nThe Silver Project began on 2025-03-15 and is scheduled to run for 24 months.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.6358022689819336,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "f7b175494e839a8dc83699422f400c2915d2f1d082a0bfb7ed96219874157d25",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project · Finance\nField\nValue\nBudget\n$2.8 million\nField\nValue\nCost per unit\n$140 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.44617629051208496,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "bf9e390aab2c4f319355089b56cb8bbfb518380e5dac3f564bfd6c03331d1c64",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Budget | $2.8 million |\n| Field | Value |\n| Cost per unit | $140 per item |",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.14731502532958984,
+        "source_type": "table"
+      }
+    ],
+    "silver-duration": [
+      {
+        "chunk_id": "f19a40f96e3ad2392ef1a59e47dbc3a8c5d90b7b5ab8a9a91e282775ab827b23",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project\nEntity: Silver\nProject ID: SYN-SILVER\nThe Silver Project began on 2025-03-15 and is scheduled to run for 24 months.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.6398842334747314,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "f7b175494e839a8dc83699422f400c2915d2f1d082a0bfb7ed96219874157d25",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project · Finance\nField\nValue\nBudget\n$2.8 million\nField\nValue\nCost per unit\n$140 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.3757799565792084,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "bf9e390aab2c4f319355089b56cb8bbfb518380e5dac3f564bfd6c03331d1c64",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Budget | $2.8 million |\n| Field | Value |\n| Cost per unit | $140 per item |",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.10406402498483658,
+        "source_type": "table"
+      }
+    ],
+    "slate-land-area-units": [
+      {
+        "chunk_id": "eb5fa69d25b524ddd49f0b125969586ea52cba60a41014c0595043c13a7d9937",
+        "document_key": "synthetic_slate_listing_guide.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Slate Listing Guide · Area Units\nSupported land-area units: acres and hectares.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 1,
+        "score": 0.5560307502746582,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "4fd2db7c851c9801feebd1cdabac6205dfe536a54bd0f111c2b6e3db9d78583c",
+        "document_key": "synthetic_slate_listing_guide.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Slate Listing Guide\nEntity: Slate\nGuide ID: SYN-SLATE\nListing submission methods: owner portal and broker email.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 2,
+        "score": 0.24483366310596466,
+        "source_type": "text"
+      }
+    ],
+    "slate-listing-submission": [
+      {
+        "chunk_id": "4fd2db7c851c9801feebd1cdabac6205dfe536a54bd0f111c2b6e3db9d78583c",
+        "document_key": "synthetic_slate_listing_guide.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Slate Listing Guide\nEntity: Slate\nGuide ID: SYN-SLATE\nListing submission methods: owner portal and broker email.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.47889867424964905,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "eb5fa69d25b524ddd49f0b125969586ea52cba60a41014c0595043c13a7d9937",
+        "document_key": "synthetic_slate_listing_guide.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Slate Listing Guide · Area Units\nSupported land-area units: acres and hectares.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.19167102873325348,
+        "source_type": "text"
+      }
+    ],
+    "unit-price-comparison": [
+      {
+        "chunk_id": "11f556d9abcae88961ee2cfefd9d2418df9a40d971e98507fff82621ce4b0079",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project · Procurement\nField\nValue\nUnit price\n$120 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 1,
+        "score": 0.5369186401367188,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "f7b175494e839a8dc83699422f400c2915d2f1d082a0bfb7ed96219874157d25",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Silver Project · Finance\nField\nValue\nBudget\n$2.8 million\nField\nValue\nCost per unit\n$140 per item\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 2,
+        "score": 0.48168420791625977,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "bf9e390aab2c4f319355089b56cb8bbfb518380e5dac3f564bfd6c03331d1c64",
+        "document_key": "synthetic_silver_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Budget | $2.8 million |\n| Field | Value |\n| Cost per unit | $140 per item |",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.4629262685775757,
+        "source_type": "table"
+      },
+      {
+        "chunk_id": "fb284d665994a2521ad22e5eea06d74c3328e5021238311762d7f6321bba9c68",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "**Page 2, Table 1**\n| Field | Value |\n| --- | --- |\n| Unit price | $120 per item |",
+        "page_number": 2,
+        "rank": 4,
+        "score": 0.4525921940803528,
+        "source_type": "table"
+      },
+      {
+        "chunk_id": "d45b81f033f5441410f0efd0e6bc6398afd2efa70d6ee1e913a55b365f04f0a3",
+        "document_key": "synthetic_cobalt_project.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Cobalt Project\nEntity: Cobalt\nProject ID: SYN-COBALT\nStart date: 2025-02-10\nDuration: 18 months\nBudget: $2.4 million\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 5,
+        "score": 0.44193392992019653,
+        "source_type": "text"
+      }
+    ],
+    "validation-threshold-comparison": [
+      {
+        "chunk_id": "599a9a7c2824d06adce8d433eb5acd8e923a96525ef277694a8f1e67eab00a3a",
+        "document_key": "synthetic_lilac_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Lilac Validation\nEntity: Lilac\nValidation ID: SYN-LILAC\nThe required performance threshold was 85 percent. The completion rate was 90 percent.\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 1,
+        "score": 0.5562595129013062,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "21404191d1f531f7cb314ea2e1a1af7857c0c97c353d5d07af3deed1db51b624",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation\nEntity: Copper\nValidation ID: SYN-COPPER\nField\nValue\nPerformance threshold\n80 percent\nField\nValue\nPass rate\n80 percent\nField\nValue\nCompletion rate\n82 percent\nField\nValue\nMeasurement period\n30 days\nField\nValue\nMedian response time\n250 milliseconds\nSynthetic fixture page 1",
+        "page_number": 1,
+        "rank": 2,
+        "score": 0.5492364168167114,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "1a60eb7fb8e584e0bcf61f9581d30cafa394e126d187163e36db5695f87b0505",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Copper Validation · Notes\nObserved throughput was 120 items per minute.\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 3,
+        "score": 0.526341438293457,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a57acdf1bb46ff0de28099571fc660fc8e7c399e36d78aee446146d768004af",
+        "document_key": "synthetic_lilac_validation.pdf",
+        "evidence_text": "SYNTHETIC FICTIONAL EVALUATION FIXTURE [NOT REAL RESEARCH]\nSynthetic Lilac Validation · Measurements\nMeasurement period: 45 days\nMedian response time: 220 milliseconds\nSynthetic fixture page 2",
+        "page_number": 2,
+        "rank": 4,
+        "score": 0.46205592155456543,
+        "source_type": "text"
+      },
+      {
+        "chunk_id": "6a6b2251b3d5165db35effd2fb181acc17a40b88ecbe32155eb1e13c20fdfd9f",
+        "document_key": "synthetic_copper_validation.pdf",
+        "evidence_text": "**Page 1, Table 1**\n| Field | Value |\n| --- | --- |\n| Performance threshold | 80 percent |\n| Field | Value |\n| Pass rate | 80 percent |\n| Field | Value |\n| Completion rate | 82 percent |\n| Field | Value |\n| Measurement period | 30 days |\n| Field | Value |\n| Median response time | 250 milliseconds |",
+        "page_number": 1,
+        "rank": 5,
+        "score": 0.3616664409637451,
+        "source_type": "table"
+      }
+    ]
+  },
+  "retrieval_diagnostics": {
+    "amber-land-area": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 11.728,
+      "context_size_chars": 512,
+      "result_count": 3,
+      "retrieval_latency_ms": 11.691
+    },
+    "amber-supported-area-units": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 13.443,
+      "context_size_chars": 512,
+      "result_count": 3,
+      "retrieval_latency_ms": 13.397
+    },
+    "ambiguous-copper-measurement": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 10.282,
+      "context_size_chars": 822,
+      "result_count": 3,
+      "retrieval_latency_ms": 10.243
+    },
+    "ambiguous-copper-rate": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 10.425,
+      "context_size_chars": 822,
+      "result_count": 3,
+      "retrieval_latency_ms": 10.384
+    },
+    "ambiguous-parcel-unit": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 12.531,
+      "context_size_chars": 512,
+      "result_count": 3,
+      "retrieval_latency_ms": 12.486
+    },
+    "ambiguous-project-price": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 11.839,
+      "context_size_chars": 451,
+      "result_count": 3,
+      "retrieval_latency_ms": 11.799
+    },
+    "cobalt-budget-allocation-alias": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 12.359,
+      "context_size_chars": 451,
+      "result_count": 3,
+      "retrieval_latency_ms": 12.318
+    },
+    "cobalt-start-date": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 16.624,
+      "context_size_chars": 451,
+      "result_count": 3,
+      "retrieval_latency_ms": 16.577
+    },
+    "copper-ambiguous-price-threshold-alias": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 11.041,
+      "context_size_chars": 822,
+      "result_count": 3,
+      "retrieval_latency_ms": 10.999
+    },
+    "copper-measurement-period": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 11.997,
+      "context_size_chars": 822,
+      "result_count": 3,
+      "retrieval_latency_ms": 11.955
+    },
+    "copper-observed-throughput": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 13.895,
+      "context_size_chars": 822,
+      "result_count": 3,
+      "retrieval_latency_ms": 13.852
+    },
+    "copper-pass-percentage": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 13.137,
+      "context_size_chars": 822,
+      "result_count": 3,
+      "retrieval_latency_ms": 13.09
+    },
+    "copper-response-time": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 13.948,
+      "context_size_chars": 822,
+      "result_count": 3,
+      "retrieval_latency_ms": 13.895
+    },
+    "copper-threshold-and-pass-rate": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 10.924,
+      "context_size_chars": 822,
+      "result_count": 3,
+      "retrieval_latency_ms": 10.88
+    },
+    "invalid-footprint-score-alias": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 18.112,
+      "context_size_chars": 516,
+      "result_count": 3,
+      "retrieval_latency_ms": 18.034
+    },
+    "lilac-completion-rate": {
+      "context_count": 2,
+      "context_preparation_latency_ms": 13.054,
+      "context_size_chars": 428,
+      "result_count": 2,
+      "retrieval_latency_ms": 13.014
+    },
+    "missing-amber-threshold": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 13.29,
+      "context_size_chars": 512,
+      "result_count": 3,
+      "retrieval_latency_ms": 13.252
+    },
+    "missing-cobalt-participant-total": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 12.156,
+      "context_size_chars": 451,
+      "result_count": 3,
+      "retrieval_latency_ms": 12.112
+    },
+    "missing-silver-award-date": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 10.066,
+      "context_size_chars": 543,
+      "result_count": 3,
+      "retrieval_latency_ms": 10.031
+    },
+    "parcel-area-comparison": {
+      "context_count": 5,
+      "context_preparation_latency_ms": 13.455,
+      "context_size_chars": 881,
+      "result_count": 5,
+      "retrieval_latency_ms": 12.825
+    },
+    "project-budget-comparison": {
+      "context_count": 5,
+      "context_preparation_latency_ms": 12.581,
+      "context_size_chars": 912,
+      "result_count": 5,
+      "retrieval_latency_ms": 11.504
+    },
+    "rose-area-conversion": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 12.108,
+      "context_size_chars": 516,
+      "result_count": 3,
+      "retrieval_latency_ms": 12.066
+    },
+    "silver-date-paraphrase": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 13.617,
+      "context_size_chars": 543,
+      "result_count": 3,
+      "retrieval_latency_ms": 13.576
+    },
+    "silver-duration": {
+      "context_count": 3,
+      "context_preparation_latency_ms": 12.078,
+      "context_size_chars": 543,
+      "result_count": 3,
+      "retrieval_latency_ms": 12.039
+    },
+    "slate-land-area-units": {
+      "context_count": 2,
+      "context_preparation_latency_ms": 16.129,
+      "context_size_chars": 379,
+      "result_count": 2,
+      "retrieval_latency_ms": 16.078
+    },
+    "slate-listing-submission": {
+      "context_count": 2,
+      "context_preparation_latency_ms": 14.432,
+      "context_size_chars": 379,
+      "result_count": 2,
+      "retrieval_latency_ms": 14.392
+    },
+    "unit-price-comparison": {
+      "context_count": 5,
+      "context_preparation_latency_ms": 11.205,
+      "context_size_chars": 770,
+      "result_count": 5,
+      "retrieval_latency_ms": 10.835
+    },
+    "validation-threshold-comparison": {
+      "context_count": 5,
+      "context_preparation_latency_ms": 21.735,
+      "context_size_chars": 1250,
+      "result_count": 5,
+      "retrieval_latency_ms": 20.566
+    }
+  },
+  "retrieval_evidence_schema": 1,
+  "run_metadata": {
+    "generator": "evaluation.generate_retrieval_predictions",
+    "kind": "synthetic_retrieval_only",
+    "scope": "Actual application PDF processor, indexer, persisted FAISS metadata, and Retriever; no Groq generation.",
+    "top_k": 5
+  }
+}

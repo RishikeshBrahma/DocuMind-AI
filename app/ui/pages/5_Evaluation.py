@@ -1,9 +1,12 @@
 """Evaluation dashboard page."""
 import streamlit as st
+from app.ui.auth import require_sign_in
 import json
 from pathlib import Path
 
 st.set_page_config(page_title="Evaluation | DocuMind-AI", page_icon="📈", layout="wide")
+if not require_sign_in():
+    st.stop()
 st.title("📈 Evaluation Dashboard")
 
 st.markdown("Assess extraction accuracy and retrieval quality.")

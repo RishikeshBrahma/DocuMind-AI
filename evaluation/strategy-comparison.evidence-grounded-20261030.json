@@ -1,0 +1,454 @@
+{
+  "created_at": "2026-10-30T12:45:59.448110+00:00",
+  "methodology": {
+    "retriever": "DocuMind application Retriever over the same isolated PDF processor and persisted FAISS index per run",
+    "modes": {
+      "dense": {
+        "HYBRID_SEARCH_ENABLED": false,
+        "RERANKER_ENABLED": false
+      },
+      "hybrid": {
+        "HYBRID_SEARCH_ENABLED": true,
+        "RERANKER_ENABLED": false
+      }
+    },
+    "top_k": 5,
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2 (local cache, offline)",
+    "datasets_are_separate": true,
+    "reranker_note": "No cross-encoder checkpoint is cached. Reranking was not run; no weights were downloaded."
+  },
+  "datasets": {
+    "field-aware-generalization": {
+      "dense": {
+        "qa_count": 28,
+        "dataset_status": "synthetic_independently_labeled_field_generalization",
+        "metrics": {
+          "retrieval_recall_at_k": {
+            "numerator": 23,
+            "denominator": 23,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Distinct expected evidence (document_key, page_number) pairs in the first 5 retrieved results divided by labeled evidence pairs.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "retrieval_evidence_recall_at_k": {
+            "numerator": 24,
+            "denominator": 24,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Labeled evidence passages found verbatim in retrieved chunk text among the first 5 ranked results.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "retrieval_table_evidence_recall_at_k": {
+            "numerator": 10,
+            "denominator": 10,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Labeled markdown-table evidence passages found in source_type=table chunks among the first 5 ranked results.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "qa_context_evidence_recall": {
+            "numerator": 24,
+            "denominator": 24,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Labeled evidence passages present in the full evidence context assembled for QA, including targeted table expansion.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "qa_context_table_evidence_recall": {
+            "numerator": 10,
+            "denominator": 10,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Labeled markdown-table evidence passages present in source_type=table chunks in the full QA evidence context.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "retrieval_evidence_metadata_validity": {
+            "numerator": 89,
+            "denominator": 89,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Ranked evidence rows with valid document/page, source type, chunk ID, rank, and finite score metadata.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "qa_context_evidence_metadata_validity": {
+            "numerator": 89,
+            "denominator": 89,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Expanded QA-context rows with valid document/page, source type, and chunk ID metadata; rank and score are not required after expansion.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "retrieval_document_scope_violations": {
+            "numerator": 0,
+            "denominator": 89,
+            "value": 0.0,
+            "status": "measured",
+            "definition": "Ranked evidence rows whose document key is outside the question's selected document_keys; lower is better.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "qa_context_document_scope_violations": {
+            "numerator": 0,
+            "denominator": 89,
+            "value": 0.0,
+            "status": "measured",
+            "definition": "Expanded QA-context rows whose document key is outside the question's selected document_keys; lower is better.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          }
+        },
+        "latency_ms": {
+          "mean": 12.996,
+          "median": 12.402,
+          "p95": 18.034
+        },
+        "context_size_chars": {
+          "mean": 646.0,
+          "p95": 912
+        },
+        "reranker": "disabled",
+        "prediction_artifact": "predictions.evidence-upgrade.field-generalization.dense-20261030.json"
+      },
+      "hybrid": {
+        "qa_count": 28,
+        "dataset_status": "synthetic_independently_labeled_field_generalization",
+        "metrics": {
+          "retrieval_recall_at_k": {
+            "numerator": 23,
+            "denominator": 23,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Distinct expected evidence (document_key, page_number) pairs in the first 5 retrieved results divided by labeled evidence pairs.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "retrieval_evidence_recall_at_k": {
+            "numerator": 24,
+            "denominator": 24,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Labeled evidence passages found verbatim in retrieved chunk text among the first 5 ranked results.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "retrieval_table_evidence_recall_at_k": {
+            "numerator": 10,
+            "denominator": 10,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Labeled markdown-table evidence passages found in source_type=table chunks among the first 5 ranked results.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "qa_context_evidence_recall": {
+            "numerator": 24,
+            "denominator": 24,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Labeled evidence passages present in the full evidence context assembled for QA, including targeted table expansion.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "qa_context_table_evidence_recall": {
+            "numerator": 10,
+            "denominator": 10,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Labeled markdown-table evidence passages present in source_type=table chunks in the full QA evidence context.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "retrieval_evidence_metadata_validity": {
+            "numerator": 89,
+            "denominator": 89,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Ranked evidence rows with valid document/page, source type, chunk ID, rank, and finite score metadata.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "qa_context_evidence_metadata_validity": {
+            "numerator": 89,
+            "denominator": 89,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Expanded QA-context rows with valid document/page, source type, and chunk ID metadata; rank and score are not required after expansion.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "retrieval_document_scope_violations": {
+            "numerator": 0,
+            "denominator": 89,
+            "value": 0.0,
+            "status": "measured",
+            "definition": "Ranked evidence rows whose document key is outside the question's selected document_keys; lower is better.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "qa_context_document_scope_violations": {
+            "numerator": 0,
+            "denominator": 89,
+            "value": 0.0,
+            "status": "measured",
+            "definition": "Expanded QA-context rows whose document key is outside the question's selected document_keys; lower is better.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          }
+        },
+        "latency_ms": {
+          "mean": 10.888,
+          "median": 10.596,
+          "p95": 12.927
+        },
+        "context_size_chars": {
+          "mean": 646.5,
+          "p95": 912
+        },
+        "reranker": "disabled",
+        "prediction_artifact": "predictions.evidence-upgrade.field-generalization.hybrid-20261030.json"
+      }
+    },
+    "rag-paraphrases": {
+      "dense": {
+        "qa_count": 19,
+        "dataset_status": "synthetic_manually_verified_paraphrases",
+        "metrics": {
+          "retrieval_recall_at_k": {
+            "numerator": 23,
+            "denominator": 23,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Distinct expected evidence (document_key, page_number) pairs in the first 5 retrieved results divided by labeled evidence pairs.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "retrieval_evidence_recall_at_k": {
+            "numerator": 16,
+            "denominator": 23,
+            "value": 0.6956521739130435,
+            "status": "measured",
+            "definition": "Labeled evidence passages found verbatim in retrieved chunk text among the first 5 ranked results.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 7,
+            "invalid_predictions": 0
+          },
+          "retrieval_table_evidence_recall_at_k": {
+            "numerator": 7,
+            "denominator": 14,
+            "value": 0.5,
+            "status": "measured",
+            "definition": "Labeled markdown-table evidence passages found in source_type=table chunks among the first 5 ranked results.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 7,
+            "invalid_predictions": 0
+          },
+          "qa_context_evidence_recall": {
+            "numerator": 19,
+            "denominator": 23,
+            "value": 0.8260869565217391,
+            "status": "measured",
+            "definition": "Labeled evidence passages present in the full evidence context assembled for QA, including targeted table expansion.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 4,
+            "invalid_predictions": 0
+          },
+          "qa_context_table_evidence_recall": {
+            "numerator": 10,
+            "denominator": 14,
+            "value": 0.7142857142857143,
+            "status": "measured",
+            "definition": "Labeled markdown-table evidence passages present in source_type=table chunks in the full QA evidence context.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 4,
+            "invalid_predictions": 0
+          },
+          "retrieval_evidence_metadata_validity": {
+            "numerator": 66,
+            "denominator": 66,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Ranked evidence rows with valid document/page, source type, chunk ID, rank, and finite score metadata.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "qa_context_evidence_metadata_validity": {
+            "numerator": 69,
+            "denominator": 69,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Expanded QA-context rows with valid document/page, source type, and chunk ID metadata; rank and score are not required after expansion.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "retrieval_document_scope_violations": {
+            "numerator": 0,
+            "denominator": 66,
+            "value": 0.0,
+            "status": "measured",
+            "definition": "Ranked evidence rows whose document key is outside the question's selected document_keys; lower is better.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "qa_context_document_scope_violations": {
+            "numerator": 0,
+            "denominator": 69,
+            "value": 0.0,
+            "status": "measured",
+            "definition": "Expanded QA-context rows whose document key is outside the question's selected document_keys; lower is better.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          }
+        },
+        "latency_ms": {
+          "mean": 9.622,
+          "median": 9.294,
+          "p95": 11.886
+        },
+        "context_size_chars": {
+          "mean": 541.6,
+          "p95": 840
+        },
+        "reranker": "disabled",
+        "prediction_artifact": "predictions.evidence-upgrade.paraphrases.dense-20261030.json"
+      },
+      "hybrid": {
+        "qa_count": 19,
+        "dataset_status": "synthetic_manually_verified_paraphrases",
+        "metrics": {
+          "retrieval_recall_at_k": {
+            "numerator": 23,
+            "denominator": 23,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Distinct expected evidence (document_key, page_number) pairs in the first 5 retrieved results divided by labeled evidence pairs.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "retrieval_evidence_recall_at_k": {
+            "numerator": 16,
+            "denominator": 23,
+            "value": 0.6956521739130435,
+            "status": "measured",
+            "definition": "Labeled evidence passages found verbatim in retrieved chunk text among the first 5 ranked results.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 7,
+            "invalid_predictions": 0
+          },
+          "retrieval_table_evidence_recall_at_k": {
+            "numerator": 7,
+            "denominator": 14,
+            "value": 0.5,
+            "status": "measured",
+            "definition": "Labeled markdown-table evidence passages found in source_type=table chunks among the first 5 ranked results.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 7,
+            "invalid_predictions": 0
+          },
+          "qa_context_evidence_recall": {
+            "numerator": 19,
+            "denominator": 23,
+            "value": 0.8260869565217391,
+            "status": "measured",
+            "definition": "Labeled evidence passages present in the full evidence context assembled for QA, including targeted table expansion.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 4,
+            "invalid_predictions": 0
+          },
+          "qa_context_table_evidence_recall": {
+            "numerator": 10,
+            "denominator": 14,
+            "value": 0.7142857142857143,
+            "status": "measured",
+            "definition": "Labeled markdown-table evidence passages present in source_type=table chunks in the full QA evidence context.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 4,
+            "invalid_predictions": 0
+          },
+          "retrieval_evidence_metadata_validity": {
+            "numerator": 66,
+            "denominator": 66,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Ranked evidence rows with valid document/page, source type, chunk ID, rank, and finite score metadata.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "qa_context_evidence_metadata_validity": {
+            "numerator": 69,
+            "denominator": 69,
+            "value": 1.0,
+            "status": "measured",
+            "definition": "Expanded QA-context rows with valid document/page, source type, and chunk ID metadata; rank and score are not required after expansion.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "retrieval_document_scope_violations": {
+            "numerator": 0,
+            "denominator": 66,
+            "value": 0.0,
+            "status": "measured",
+            "definition": "Ranked evidence rows whose document key is outside the question's selected document_keys; lower is better.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          },
+          "qa_context_document_scope_violations": {
+            "numerator": 0,
+            "denominator": 69,
+            "value": 0.0,
+            "status": "measured",
+            "definition": "Expanded QA-context rows whose document key is outside the question's selected document_keys; lower is better.",
+            "missing_predictions": 0,
+            "incorrect_predictions": 0,
+            "invalid_predictions": 0
+          }
+        },
+        "latency_ms": {
+          "mean": 29.518,
+          "median": 15.417,
+          "p95": 84.606
+        },
+        "context_size_chars": {
+          "mean": 541.6,
+          "p95": 840
+        },
+        "reranker": "disabled",
+        "prediction_artifact": "predictions.evidence-upgrade.paraphrases.hybrid-20261030.json"
+      }
+    }
+  }
+}

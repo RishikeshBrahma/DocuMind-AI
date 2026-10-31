@@ -1,5 +1,6 @@
 """Research and RAG request/response schemas."""
 from pydantic import BaseModel, Field
+from app.config import settings
 
 
 class Citation(BaseModel):
@@ -10,16 +11,21 @@ class Citation(BaseModel):
     text_snippet: str
     relevance_score: float
     source_id: str | None = None
+    source_type: str | None = None
+    version_number: int | None = None
 
 
 class QuestionRequest(BaseModel):
     """Request schema for asking a question."""
-    question: str = Field(..., description="The question to answer")
+    question: str = Field(..., min_length=1, max_length=20000, description="The question to answer")
     document_ids: list[int] | None = Field(default=None, description="Limit to specific documents")
-    top_k: int = Field(default=5, ge=1, le=20, description="Number of passages to retrieve")
+    top_k: int = Field(default=settings.RETRIEVAL_FINAL_CONTEXT_COUNT, ge=1, le=20,
+                        description="Number of passages to include in final evidence context")
     conversation_history: list[dict[str, str]] | None = Field(
-        default=None, description="Prior conversation messages [{'role': 'user'|'assistant', 'content': '...'}]"
+        default=None, max_length=20,
+        description="Prior conversation messages [{'role': 'user'|'assistant', 'content': '...'}]"
     )
+    conversation_id: int | None = Field(default=None, description="Persist this turn in an owned conversation")
 
 
 class IndexResponse(BaseModel):
@@ -36,6 +42,7 @@ class QuestionResponse(BaseModel):
     citations: list[Citation]
     confidence: float
     trace_id: str | None = None
+    message_id: int | None = None
 
 
 class IndexPendingResponse(BaseModel):
@@ -83,6 +90,7 @@ class SummarizeResponse(BaseModel):
 class ComparisonRequest(BaseModel):
     """Request schema for paper comparison."""
     document_ids: list[int] = Field(..., description="Documents to compare")
+    title: str | None = Field(default=None, max_length=255, description="Optional label for saved history")
     aspects: list[str] | None = Field(
         default=None,
         description="Aspects to compare (e.g., methodology, results, conclusions)",
@@ -103,3 +111,4 @@ class ComparisonResponse(BaseModel):
     document_ids: list[int]
     aspects: list[ComparisonAspect]
     overall_summary: str
+    comparison_id: int | None = None

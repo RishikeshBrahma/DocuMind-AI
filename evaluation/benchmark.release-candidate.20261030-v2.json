@@ -1,0 +1,51 @@
+{
+  "created_at": "2026-10-30T16:31:58Z",
+  "environment": {
+    "platform": "Windows-11-10.0.26220-SP0",
+    "python": "3.14.7",
+    "embedding_model": "all-MiniLM-L6-v2",
+    "embedding_dimension": 384,
+    "device": "CPU-only evaluation environment",
+    "auth_enabled": false,
+    "database": "temporary isolated SQLite",
+    "network_model_calls": 0
+  },
+  "corpus": {
+    "documents": 8,
+    "pages_per_document": 3,
+    "chunks": 24,
+    "synthetic": true
+  },
+  "index": {
+    "cold_total_ms": 252.908,
+    "warm_reuse_ms": 0.31,
+    "cold_chunk_generation_ms": 6.62,
+    "cold_catalog_hash_ms": 0.43,
+    "cold_embedding_ms": 219.23,
+    "cold_faiss_construct_ms": 0.13,
+    "cold_index_persist_ms": 25.25,
+    "warm_rebuilt": false
+  },
+  "retrieval": {
+    "scope": "one authorized synthetic document per query; dense only; top_k=5",
+    "query_count": 8,
+    "mean_ms": 14.025,
+    "median_ms": 13.826,
+    "max_ms": 15.35
+  },
+  "workflow_timings_ms": {
+    "semantic_comparison": 3.445,
+    "extraction_postprocessing_with_instant_stub_provider": 0.557,
+    "research_job_full_local_lifecycle_including_dense_retrieval_and_stub_generation": 84.314,
+    "xlsx_export": 53.962,
+    "csv_export": 1.028
+  },
+  "peak_working_set_bytes_process_total": 697192448,
+  "limits": [
+    "Synthetic eight-document corpus; not a production capacity or SLA result.",
+    "Extraction stub excludes provider/model latency.",
+    "Research timing includes manager lifecycle, database access, local dense retrieval/citation validation, and instant stub generation; it excludes index build and real provider latency.",
+    "No reranker loaded; no reranker memory or latency measurement.",
+    "Peak working set is process-wide, including interpreter and embedding-model initialization."
+  ]
+}

@@ -1,12 +1,15 @@
 """Retrieve relevant passages from the vector store."""
 import json
+import inspect
 import math
 import re
+import time
 from collections import Counter
 from loguru import logger
 
 from app.rag.answer_completeness import find_multi_source_comparison_targets
 from app.rag.vector_store import VectorStore
+from app.config import settings
 
 
 _LEXICAL_TOKEN = re.compile(r"[a-z0-9]+", re.IGNORECASE)
@@ -51,13 +54,15 @@ class Retriever:
         corpus_size = len(self.vector_store.metadata)
         if corpus_size == 0:
             return []
-        results = self.vector_store.search(query, top_k=max(top_k, corpus_size))
-
-        # Filter by document IDs if specified
-        if document_ids is not None:
-            results = [
-                r for r in results if r.get("document_id") in document_ids
-            ]
+        search = self.vector_store.search
+        if "document_ids" in inspect.signature(search).parameters:
+            results = search(query, top_k=max(top_k, corpus_size), document_ids=document_ids)
+        else:
+            # Compatibility for injected test/adapter stores. Production VectorStore
+            # applies this restriction before returning any candidate metadata.
+            results = search(query, top_k=max(top_k, corpus_size))
+            if document_ids is not None:
+                results = [item for item in results if item.get("document_id") in document_ids]
 
         # Filter by minimum score
         results = [r for r in results if r.get("score", 0) >= min_score]
@@ -65,10 +70,15 @@ class Retriever:
         # Blend dense similarity with lexical ranking over the same scoped corpus.
         # This lets exact terminology in a source passage recover when a semantic
         # embedding ranks it just below top-k, without changing stored score values.
-        results = _hybrid_rank(query, results)
+        if settings.HYBRID_SEARCH_ENABLED:
+            results = _hybrid_rank(query, results)
 
         # Limit to top_k
-        results = results[:top_k]
+        if settings.RERANKER_ENABLED and results:
+            candidate_count = max(top_k, settings.RETRIEVAL_CANDIDATE_COUNT)
+            results = _rerank(query, results[:min(len(results), candidate_count)])[:top_k]
+        else:
+            results = results[:top_k]
 
         logger.info(f"Retrieved {len(results)} passages")
         return results
@@ -204,6 +214,32 @@ def _hybrid_rank(query: str, passages: list[dict]) -> list[dict]:
         fused.append((score, dense_rank, passage))
     fused.sort(key=lambda item: (-item[0], item[1]))
     return [passage for _, _, passage in fused]
+
+
+_reranker = None
+
+
+def _rerank(query: str, passages: list[dict]) -> list[dict]:
+    """Optionally rerank a bounded candidate set with a cached local cross-encoder."""
+    global _reranker
+    started = time.perf_counter()
+    try:
+        if _reranker is None:
+            from sentence_transformers import CrossEncoder
+            _reranker = CrossEncoder(settings.RERANKER_MODEL)
+        scores = _reranker.predict([(query, item.get("text", "")) for item in passages])
+        ranked = []
+        for position, (item, score) in enumerate(zip(passages, scores)):
+            enriched = dict(item)
+            enriched["rerank_score"] = float(score)
+            ranked.append((float(score), position, enriched))
+        ranked.sort(key=lambda pair: (-pair[0], pair[1]))
+        logger.info("Reranking completed: {} candidates in {:.2f} ms", len(ranked), (time.perf_counter() - started) * 1000)
+        return [item for _, _, item in ranked]
+    except Exception as exc:
+        # Optional weights and network/model availability must never block retrieval.
+        logger.warning("Optional reranker unavailable ({}); retaining baseline ranking", type(exc).__name__)
+        return passages
 
 
 def expand_comparison_table_evidence(

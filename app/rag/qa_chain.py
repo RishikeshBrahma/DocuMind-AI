@@ -4,6 +4,7 @@ import json
 import re
 import time
 import uuid
+import inspect
 
 from loguru import logger
 
@@ -114,6 +115,8 @@ class QAChain:
         document_ids: list[int] | None = None,
         top_k: int = 5,
         conversation_history: list[dict[str, str]] | None = None,
+        on_stage=None,
+        provider_stream: bool = False,
     ) -> dict:
         """Answer a question with evidence-grounded response.
 
@@ -133,6 +136,10 @@ class QAChain:
         scope = sorted(set(document_ids)) if document_ids is not None else None
         vector_store = getattr(self.retriever, "vector_store", None)
         index_version = getattr(vector_store, "catalog_hash", None)
+        if on_stage is not None:
+            stage_result = on_stage("retrieval_started")
+            if inspect.isawaitable(stage_result):
+                await stage_result
         retrieval_started = time.perf_counter()
         try:
             ranked_passages = self.retriever.retrieve(
@@ -164,6 +171,10 @@ class QAChain:
         qa_evidence_passages = expand_comparison_table_evidence(
             self.retriever, question, ranked_passages
         )
+        if on_stage is not None:
+            stage_result = on_stage("evidence_prepared")
+            if inspect.isawaitable(stage_result):
+                await stage_result
         expansion_ms = round((time.perf_counter() - expansion_started) * 1000, 2)
         _log_trace(
             trace_id, "rag_evidence_expansion",
@@ -217,11 +228,17 @@ class QAChain:
             raise MissingModelConfiguration("Research answer generation is not configured.")
         client = self.groq_client or get_groq_client()
         generation_started = time.perf_counter()
+        if on_stage is not None:
+            stage_result = on_stage("generation_started")
+            if inspect.isawaitable(stage_result):
+                await stage_result
         try:
-            response = await client.complete(
-                prompt=prompt,
-                system_prompt=QA_SYSTEM_PROMPT,
-            )
+            if provider_stream and callable(getattr(client, "complete_stream", None)):
+                response = await client.complete_stream(
+                    prompt=prompt, system_prompt=QA_SYSTEM_PROMPT,
+                )
+            else:
+                response = await client.complete(prompt=prompt, system_prompt=QA_SYSTEM_PROMPT)
         except Exception as exc:
             _log_trace(
                 trace_id, "rag_stage_failed", stage="generation",
@@ -255,6 +272,11 @@ class QAChain:
             response = self.citation_extractor.remove_unretrieved_references(
                 response, qa_evidence_passages
             )
+
+        if on_stage is not None:
+            stage_result = on_stage("citation_validation")
+            if inspect.isawaitable(stage_result):
+                await stage_result
 
         _log_trace(
             trace_id, "rag_generation_validation",

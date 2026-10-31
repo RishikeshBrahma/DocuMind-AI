@@ -3,15 +3,17 @@ import subprocess
 import sys
 import uvicorn
 from multiprocessing import Process
+from app.config import settings
 
 
 def start_api():
     """Start the FastAPI backend server."""
     uvicorn.run(
         "app.main:app",
-        host="0.0.0.0",
-        port=8000,
-        reload=True,
+        host=settings.API_HOST,
+        port=settings.API_PORT,
+        reload=settings.ENVIRONMENT.casefold() == "development",
+        workers=settings.API_WORKERS,
     )
 
 

@@ -147,6 +147,92 @@ def test_missing_required_field_remains_visible_in_validation(api_context, sessi
     assert response.json()["provenance"]["title"]["verification_status"] == "not_found"
 
 
+def test_custom_extraction_template_validates_types_units_and_table_provenance(api_context, session_factory, monkeypatch):
+    document_id = add_document(session_factory, pages=[{
+        "page_number": 1, "text": "Quarterly operations report.",
+        "table_text": "Occupancy | 80 percent | Workstations | not stated",
+        "tables": [{"table_index": 2, "headers": ["Occupancy", "Workstations"],
+                    "rows": [["80 percent", "not stated"]]}],
+    }])
+    model = MockGroq(json.dumps({
+        "occupancy_rate": "eighty", "workstations": None,
+        "_evidence": {"occupancy_rate": {"snippet": "80 percent | not stated"}},
+    }))
+    monkeypatch.setattr(extraction_routes, "get_groq_client", lambda: model)
+    response = api_context.post(f"/api/extraction/{document_id}/extract", json={
+        "schema_type": "custom",
+        "field_specs": [
+            {"name": "occupancy_rate", "data_type": "number", "unit": "percent", "required": True},
+            {"name": "workstations", "data_type": "integer", "unit": "seats", "required": True},
+        ],
+    })
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert "type: number; unit: percent" in model.prompt
+    assert result["provenance"]["occupancy_rate"]["source_type"] == "table"
+    assert result["provenance"]["occupancy_rate"]["source_table_id"] == "page-1-table-3"
+    assert result["provenance"]["occupancy_rate"]["unit"] == "percent"
+    assert result["provenance"]["occupancy_rate"]["verification_status"] == "invalid_format"
+    assert result["provenance"]["workstations"]["verification_status"] == "not_found"
+    assert result["validation"]["valid"] is False
+    assert len(result["validation"]["errors"]) == 2
+
+
+def test_saved_template_snapshot_survives_template_edit_and_review(api_context, session_factory, monkeypatch):
+    document_id = add_document(session_factory, pages=[
+        {"page_number": 1, "text": "Revenue: 20", "tables": []},
+    ])
+    monkeypatch.setattr(extraction_routes, "get_groq_client", lambda: MockGroq(json.dumps({
+        "revenue": 20, "_evidence": {"revenue": {"snippet": "Revenue: 20"}},
+    })))
+    created = api_context.post("/api/extraction/templates", json={
+        "name": "Finance snapshot", "fields": [
+            {"name": "revenue", "data_type": "integer", "unit": "USD", "required": True},
+        ],
+    })
+    assert created.status_code == 200, created.text
+    template = created.json()
+    extracted = api_context.post(f"/api/extraction/{document_id}/extract",
+                                 json={"template_id": template["id"]})
+    assert extracted.status_code == 200, extracted.text
+    assert extracted.json()["template_version"] == 1
+    edited = api_context.patch(f"/api/extraction/templates/{template['id']}", json={
+        "fields": [
+            {"name": "revenue", "data_type": "integer", "unit": "USD", "required": True},
+            {"name": "headcount", "data_type": "integer"},
+        ],
+    })
+    assert edited.status_code == 200
+    assert edited.json()["schema_version"] == 2
+
+    async def approve_and_reload():
+        from sqlalchemy import select
+        async with session_factory() as session:
+            extraction = await session.scalar(select(Extraction).where(Extraction.document_id == document_id))
+            assert extraction.template_version == 1
+            assert len(extraction.template_snapshot["fields"]) == 1
+            await ReviewService(session).approve(document_id, reviewer="reviewer@example.test")
+            await session.commit()
+        return api_context.get(f"/api/extraction/{document_id}/results").json()[0]
+
+    result = asyncio.run(approve_and_reload())
+    assert result["template_version"] == 1
+    assert result["template_snapshot"]["schema_version"] == 1
+    assert result["review_status"] == "approved"
+    assert result["reviewer"] == "reviewer@example.test"
+    assert result["reviewed_at"]
+    assert result["provenance"]["revenue"]["page_number"] == 1
+
+
+def test_custom_extraction_rejects_unsafe_field_names(api_context, session_factory, monkeypatch):
+    document_id = add_document(session_factory, pages=[{"page_number": 1, "text": "Source content."}])
+    monkeypatch.setattr(extraction_routes, "get_groq_client", lambda: pytest.fail("provider must not run"))
+    response = api_context.post(f"/api/extraction/{document_id}/extract", json={
+        "field_specs": [{"name": "field\ninjection", "data_type": "text"}],
+    })
+    assert response.status_code == 422
+
+
 def test_invalid_field_type_is_reported_by_schema_validation(api_context, session_factory, monkeypatch):
     document_id = add_document(session_factory, pages=[{"page_number": 1, "text": "A source page."}])
     monkeypatch.setattr(extraction_routes, "get_groq_client", lambda: MockGroq('{"title": 17}'))

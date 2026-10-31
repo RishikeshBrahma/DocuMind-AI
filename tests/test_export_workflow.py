@@ -131,6 +131,15 @@ def test_explicit_resolution_is_visible_and_does_not_overwrite_claims(client, se
     assert workbook["Conflicts"].cell(2, 4).value == "resolved"
     assert {workbook["Source Documents"].cell(row, 1).value for row in range(2, 4)} == {doc_a, doc_b}
 
+    csv_export = client.get(f"/api/exports/{doc_a}/csv")
+    assert csv_export.status_code == 200
+    csv_text = csv_export.content.decode("utf-8-sig")
+    assert "Source page" in csv_text and "Document version" in csv_text
+    assert "Alice authored the work." in csv_text
+    batch_csv = client.get(f"/api/exports/batch/csv?document_ids={doc_a},{doc_b}")
+    assert batch_csv.status_code == 200
+    assert "研究 one.pdf" in batch_csv.content.decode("utf-8-sig")
+
     async def read_originals():
         async with session_factory() as session:
             rows = (await session.execute(
@@ -182,6 +191,7 @@ def test_workbook_sheets_export_original_reviewed_evidence_unicode_and_safe_valu
         "raw_extracted_data": {"title": "=HYPERLINK(\"https://bad\")", "publication_date": -12},
         "provenance": {
             "title": {"page_number": 5, "evidence_snippet": "原始标题", "verification_status": "verified",
+                      "source_type": "table", "source_table_id": "page-5-table-1",
                       "reviewed_page_number": None, "reviewed_evidence_snippet": None,
                       "reviewed_verification_status": "unverified"},
             "publication_date": {"page_number": 2, "evidence_snippet": "-12", "verification_status": "verified"},
@@ -196,7 +206,7 @@ def test_workbook_sheets_export_original_reviewed_evidence_unicode_and_safe_valu
     path = exporter.export(extraction, document=document, context=context, conflicts=[conflict],
                            source_documents={3: document})
     workbook = load_workbook(path, data_only=False)
-    assert workbook.sheetnames == ["Records", "Validation", "Conflicts", "Source Documents"]
+    assert workbook.sheetnames == ["Summary", "Records", "Source References", "Validation", "Conflicts", "Source Documents"]
     records = workbook["Records"]
     title_row = next(row for row in range(2, records.max_row + 1) if records.cell(row, 3).value == "title")
     assert records.cell(title_row, 4).value.startswith("'=")
@@ -211,7 +221,25 @@ def test_workbook_sheets_export_original_reviewed_evidence_unicode_and_safe_valu
     assert workbook["Conflicts"].cell(2, 4).value == "unresolved"
     assert workbook["Conflicts"].cell(2, 20).value == "別のタイトル"
     assert workbook["Source Documents"].cell(2, 2).value == "论文.pdf"
+    references = workbook["Source References"]
+    title_ref = next(row for row in range(2, references.max_row + 1) if references.cell(row, 3).value == "title")
+    assert references.cell(title_ref, 9).value == 5
+    assert references.cell(title_ref, 10).value == "table"
+    assert references.cell(title_ref, 11).value == "page-5-table-1"
+    assert references.cell(title_ref, 12).value == "原始标题"
+    assert references.cell(title_ref, 13).value == "verified"
+    summary = {workbook["Summary"].cell(row, 1).value: workbook["Summary"].cell(row, 2).value
+               for row in range(2, workbook["Summary"].max_row + 1)}
+    assert summary["Extraction records"] == 1
+    assert summary["Edited fields"] == 2
+    assert summary["Unresolved conflicts"] == 1
     assert Path(path).name.startswith("extraction_3_")
+
+    csv_path = exporter.export_csv(extraction, document=document, context=context)
+    csv_text = Path(csv_path).read_text(encoding="utf-8-sig")
+    assert "Source page" in csv_text and "Unit" in csv_text
+    assert "'=HYPERLINK" in csv_text
+    assert "Reviewed title" in csv_text
 
 
 def test_empty_export_has_all_sheets_and_unique_non_overwriting_filenames(tmp_path):
@@ -220,8 +248,10 @@ def test_empty_export_has_all_sheets_and_unique_non_overwriting_filenames(tmp_pa
     second = exporter.export_batch([])
     assert first != second
     workbook = load_workbook(first)
-    assert workbook.sheetnames == ["Records", "Validation", "Conflicts", "Source Documents"]
+    assert workbook.sheetnames == ["Summary", "Records", "Source References", "Validation", "Conflicts", "Source Documents"]
     assert workbook["Records"].max_row == 1
+    assert workbook["Source References"].max_row == 1
+    assert workbook["Summary"].cell(3, 2).value == 0
     assert list(tmp_path.glob("*.xlsx")) == [Path(first), Path(second)] or set(tmp_path.glob("*.xlsx")) == {Path(first), Path(second)}
 
 

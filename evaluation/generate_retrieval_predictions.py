@@ -16,6 +16,7 @@ from pathlib import Path
 import shutil
 import sys
 import tempfile
+import time
 from typing import Any
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -101,6 +102,7 @@ def collect_retrieval_outputs(
 
     predictions: dict[str, list[dict[str, Any]]] = {}
     qa_evidence: dict[str, list[dict[str, Any]]] = {}
+    diagnostics: dict[str, dict[str, float | int]] = {}
 
     def to_row(result: dict[str, Any], qa_id: str, rank: int | None = None) -> dict[str, Any]:
         document_id = result.get("document_id")
@@ -137,6 +139,8 @@ def collect_retrieval_outputs(
 
     for qa in ground_truth["qa_pairs"]:
         allowed_ids = [filename_to_id[key] for key in qa["document_keys"]]
+        query_started = time.perf_counter()
+        retrieval_started = query_started
         try:
             results = retriever.retrieve(
                 query=qa["question"], top_k=top_k, document_ids=allowed_ids
@@ -147,6 +151,7 @@ def collect_retrieval_outputs(
             ) from exc
         if not isinstance(results, list):
             raise RetrievalEvaluationError(f"Retriever returned a non-list result for query {qa['id']}.")
+        retrieval_ms = round((time.perf_counter() - retrieval_started) * 1000, 3)
 
         rows: list[dict[str, Any]] = []
         for rank, result in enumerate(results, start=1):
@@ -171,12 +176,21 @@ def collect_retrieval_outputs(
                 )
             context_rows.append(to_row(result, qa["id"]))
         qa_evidence[qa["id"]] = context_rows
+        diagnostics[qa["id"]] = {
+            "retrieval_latency_ms": retrieval_ms,
+            "context_preparation_latency_ms": round((time.perf_counter() - query_started) * 1000, 3),
+            "context_size_chars": sum(len(row.get("evidence_text", "")) for row in context_rows),
+            "result_count": len(rows),
+            "context_count": len(context_rows),
+        }
+    retriever._evaluation_diagnostics = diagnostics
     return predictions, qa_evidence
 
 
 def make_prediction_document(
     retrieval: dict[str, list[dict[str, Any]]], *, top_k: int,
     qa_evidence: dict[str, list[dict[str, Any]]] | None = None,
+    diagnostics: dict[str, dict[str, float | int]] | None = None,
 ) -> dict:
     """Wrap retrieval output in the evaluator's existing prediction format."""
     unavailable = {"available": False, "reason": "This retrieval-only run did not execute this component."}
@@ -203,6 +217,8 @@ def make_prediction_document(
     if qa_evidence is not None:
         result["retrieval_evidence_schema"] = 1
         result["qa_evidence"] = qa_evidence
+    if diagnostics:
+        result["retrieval_diagnostics"] = diagnostics
     return result
 
 
@@ -356,7 +372,8 @@ def generate_retrieval_predictions(
             labels, retriever, persisted_metadata, top_k=top_k
         )
         predictions = make_prediction_document(
-            retrieval, qa_evidence=qa_evidence, top_k=top_k
+            retrieval, qa_evidence=qa_evidence, top_k=top_k,
+            diagnostics=getattr(retriever, "_evaluation_diagnostics", None),
         )
         output.write_text(
             json.dumps(predictions, indent=2, ensure_ascii=False, sort_keys=True) + "\n",

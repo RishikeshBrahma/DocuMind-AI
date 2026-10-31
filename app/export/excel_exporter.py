@@ -1,5 +1,6 @@
 """Export extraction, validation, conflict, and source context to Excel."""
 from datetime import datetime
+import csv
 import json
 from pathlib import Path
 from typing import Any
@@ -14,13 +15,21 @@ class ExcelExporter:
     """Create safe multi-sheet workbooks without changing stored records."""
 
     HEADERS = {
+        "Summary": ["Metric", "Value", "Notes"],
         "Records": [
             "Document ID", "Filename", "Field", "Original value", "Reviewed value",
             "Page", "Evidence snippet", "Evidence verification", "Reviewed page",
             "Reviewed evidence snippet", "Reviewed evidence verification", "Review status",
-            "Validation findings", "Conflict status",
+            "Validation findings", "Conflict status", "Template ID", "Template version",
+            "Reviewer", "Reviewed at",
         ],
         "Validation": ["Document ID", "Filename", "Field", "Issue type", "Severity", "Message"],
+        "Source References": [
+            "Document ID", "Filename", "Field", "Original value", "Reviewed value",
+            "Data type", "Unit", "Document version", "Source page", "Source type",
+            "Source identifier", "Supporting passage", "Evidence status", "Review status",
+            "Template ID", "Template version", "Reviewer", "Reviewed at",
+        ],
         "Conflicts": [
             "Conflict ID", "Entity", "Field", "Status", "Claim A document ID", "Claim A filename",
             "Claim A original value", "Claim A reviewed value", "Claim A page", "Claim A evidence",
@@ -59,11 +68,58 @@ class ExcelExporter:
             extractions, contexts or {}, documents or {}, conflicts or [], documents or {}, "batch_extraction"
         )
 
+    def export_csv(self, extraction, *, document=None, context: dict | None = None) -> str:
+        """Write a flat, provenance-complete CSV for one approved/reviewable record."""
+        return self.export_csv_batch(
+            [extraction], documents={extraction.document_id: document} if document else {},
+            contexts={extraction.id: context or {}}, prefix=f"extraction_{extraction.document_id}",
+        )
+
+    def export_csv_batch(
+        self, extractions: list, *, documents: dict | None = None,
+        contexts: dict | None = None, prefix: str = "batch_extraction",
+    ) -> str:
+        """Write a multi-document CSV while retaining per-row source provenance."""
+        documents, contexts = documents or {}, contexts or {}
+        filepath = self._unique_path(prefix, suffix=".csv")
+        with filepath.open("w", newline="", encoding="utf-8-sig") as stream:
+            writer = csv.writer(stream)
+            writer.writerow([
+                "Document ID", "Filename", "Field", "Original value", "Reviewed value",
+                "Data type", "Unit", "Document version", "Source page", "Source type",
+                "Supporting passage", "Extraction method", "Validation status", "Review status",
+                "Template ID", "Template version", "Reviewer", "Reviewed at",
+            ])
+            for extraction in extractions:
+                context = contexts.get(extraction.id, {})
+                document = documents.get(extraction.document_id)
+                raw_data = context.get("raw_extracted_data", extraction.extracted_data or {})
+                current_data = extraction.extracted_data or {}
+                provenance = context.get("provenance", {})
+                status = getattr(extraction, "review_status", "pending")
+                reviewed = current_data if status in {"edited", "approved", "rejected"} else {}
+                fields = list(dict.fromkeys([*raw_data, *current_data, *provenance]))
+                for field in fields:
+                    source = provenance.get(field, {})
+                    values = [
+                        extraction.document_id, getattr(document, "filename", None), field,
+                        raw_data.get(field), reviewed.get(field), source.get("data_type"),
+                        source.get("unit"), source.get("source_version_number"),
+                        source.get("page_number"), source.get("source_type"),
+                        source.get("evidence_snippet"), source.get("extraction_method"),
+                        source.get("verification_status", "unavailable"), status,
+                        getattr(extraction, "template_id", None), getattr(extraction, "template_version", None),
+                        context.get("reviewer"), context.get("reviewed_at"),
+                    ]
+                    writer.writerow([_csv_safe(value) for value in values])
+        logger.info("CSV export created: {}", filepath.name)
+        return str(filepath)
+
     def _export_workbook(self, extractions, contexts, documents, conflicts, source_documents, prefix) -> str:
         workbook = Workbook()
-        sheets = {"Records": workbook.active}
-        sheets["Records"].title = "Records"
-        for name in ("Validation", "Conflicts", "Source Documents"):
+        sheets = {"Summary": workbook.active}
+        sheets["Summary"].title = "Summary"
+        for name in ("Records", "Source References", "Validation", "Conflicts", "Source Documents"):
             sheets[name] = workbook.create_sheet(name)
         for name, worksheet in sheets.items():
             self._write_header(worksheet, self.HEADERS[name])
@@ -89,21 +145,44 @@ class ExcelExporter:
             fields = list(dict.fromkeys([*raw_data.keys(), *current_data.keys(), *provenance.keys()]))
             for field in fields:
                 field_findings = [item for item in findings if item["field"] == field]
+                field_source = provenance.get(field, {})
+                original_value = raw_data.get(field)
+                reviewed_value = reviewed_data.get(field)
                 self._append_row(sheets["Records"], [
                     extraction.document_id,
                     getattr(document, "filename", None),
                     field,
-                    raw_data.get(field),
-                    reviewed_data.get(field),
-                    provenance.get(field, {}).get("page_number"),
-                    provenance.get(field, {}).get("evidence_snippet"),
-                    provenance.get(field, {}).get("verification_status", "unavailable"),
-                    provenance.get(field, {}).get("reviewed_page_number"),
-                    provenance.get(field, {}).get("reviewed_evidence_snippet"),
-                    provenance.get(field, {}).get("reviewed_verification_status"),
+                    original_value,
+                    reviewed_value,
+                    field_source.get("page_number"),
+                    field_source.get("evidence_snippet"),
+                    field_source.get("verification_status", "unavailable"),
+                    field_source.get("reviewed_page_number"),
+                    field_source.get("reviewed_evidence_snippet"),
+                    field_source.get("reviewed_verification_status"),
                     review_status,
                     "; ".join(item["message"] for item in field_findings),
                     conflict_status.get((extraction.document_id, field), "none"),
+                    getattr(extraction, "template_id", None), getattr(extraction, "template_version", None),
+                    context.get("reviewer"), context.get("reviewed_at"),
+                ])
+                self._append_row(sheets["Source References"], [
+                    extraction.document_id,
+                    getattr(document, "filename", None),
+                    field,
+                    original_value,
+                    reviewed_value,
+                    field_source.get("data_type"),
+                    field_source.get("unit"),
+                    field_source.get("source_version_number", getattr(document, "version_number", None)),
+                    field_source.get("page_number"),
+                    field_source.get("source_type"),
+                    field_source.get("source_table_id") or field_source.get("source_chunk_id"),
+                    field_source.get("evidence_snippet"),
+                    field_source.get("verification_status", "unavailable"),
+                    review_status,
+                    getattr(extraction, "template_id", None), getattr(extraction, "template_version", None),
+                    context.get("reviewer"), context.get("reviewed_at"),
                 ])
             for finding in findings:
                 self._append_row(sheets["Validation"], [
@@ -116,6 +195,7 @@ class ExcelExporter:
                 document_id, getattr(document, "filename", None),
                 getattr(document, "status", None), getattr(document, "page_count", None),
             ])
+        self._write_summary(sheets["Summary"], sheets, extractions, conflicts, source_documents)
         for worksheet in sheets.values():
             self._auto_fit_columns(worksheet)
 
@@ -123,6 +203,33 @@ class ExcelExporter:
         workbook.save(filepath)
         logger.info("Excel export created: {}", filepath.name)
         return str(filepath)
+
+    def _write_summary(self, worksheet, sheets, extractions, conflicts, source_documents) -> None:
+        """Add a concise, value-only export summary above the detail worksheets."""
+        review_counts: dict[str, int] = {}
+        for row in sheets["Records"].iter_rows(min_row=2, values_only=True):
+            status = row[11] or "unknown"
+            review_counts[status] = review_counts.get(status, 0) + 1
+        unresolved = sum(
+            1 for item in conflicts if item.get("status", "unresolved") == "unresolved"
+        )
+        document_names = [getattr(item, "filename", None) or str(key)
+                          for key, item in source_documents.items()]
+        summary_rows = [
+            ("Generated at UTC", datetime.utcnow().isoformat(timespec="seconds"), "Export creation time."),
+            ("Extraction records", len(extractions), "Number of extracted document records included."),
+            ("Source documents", len(source_documents), "; ".join(document_names)),
+            ("Extracted fields", max(0, sheets["Records"].max_row - 1), "One row per document field."),
+            ("Pending review fields", review_counts.get("pending", 0), "Fields awaiting human review."),
+            ("Edited fields", review_counts.get("edited", 0), "Fields with a saved manual correction."),
+            ("Approved fields", review_counts.get("approved", 0), "Fields included in approved extractions."),
+            ("Rejected fields", review_counts.get("rejected", 0), "Fields in rejected extractions."),
+            ("Validation findings", max(0, sheets["Validation"].max_row - 1), "See the Validation worksheet."),
+            ("Conflicts", len(conflicts), "See the Conflicts worksheet for source claims and decisions."),
+            ("Unresolved conflicts", unresolved, "Conflicts without an explicit resolution."),
+        ]
+        for row in summary_rows:
+            self._append_row(worksheet, list(row))
 
     def _validation_findings(self, validation: dict) -> list[dict]:
         findings = list(validation.get("quality_issues", []))
@@ -167,10 +274,10 @@ class ExcelExporter:
             cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
             cell.border = self.BORDER
 
-    def _unique_path(self, prefix: str) -> Path:
+    def _unique_path(self, prefix: str, suffix: str = ".xlsx") -> Path:
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         while True:
-            path = self.output_dir / f"{prefix}_{stamp}_{uuid4().hex[:10]}.xlsx"
+            path = self.output_dir / f"{prefix}_{stamp}_{uuid4().hex[:10]}{suffix}"
             if not path.exists():
                 return path
 
@@ -179,3 +286,12 @@ class ExcelExporter:
             letter = column[0].column_letter
             max_length = max((len(str(cell.value)) for cell in column if cell.value is not None), default=0)
             worksheet.column_dimensions[letter].width = min(max_length + 2, 60)
+
+
+def _csv_safe(value: Any) -> Any:
+    """Prevent spreadsheet applications from evaluating untrusted cell formulas."""
+    if isinstance(value, (dict, list, tuple)):
+        value = json.dumps(value, ensure_ascii=False, default=str)
+    if isinstance(value, str) and value.lstrip()[:1] in {"=", "+", "-", "@", "\t", "\r"}:
+        return "'" + value
+    return value

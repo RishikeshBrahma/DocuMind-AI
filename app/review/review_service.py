@@ -36,6 +36,8 @@ class ReviewService:
             "validation": context.get("validation", {}),
             "review_status": extraction.review_status,
             "created_at": str(extraction.created_at),
+            "reviewer": context.get("reviewer"),
+            "reviewed_at": context.get("reviewed_at"),
         }
 
     async def approve(self, document_id: int, reviewer: str = "anonymous") -> dict:
@@ -49,6 +51,7 @@ class ReviewService:
             document_id=document_id,
             action="approved",
             reviewer=reviewer,
+            details={"extraction_id": extraction.id, "reviewed_at": datetime.utcnow().isoformat()},
         )
         logger.info(f"Document {document_id} approved by {reviewer}")
         return {"status": "approved", "document_id": document_id}
@@ -66,7 +69,8 @@ class ReviewService:
             document_id=document_id,
             action="rejected",
             reviewer=reviewer,
-            details={"reason": reason},
+            details={"reason": reason, "extraction_id": extraction.id,
+                     "reviewed_at": datetime.utcnow().isoformat()},
         )
         return {"status": "rejected", "document_id": document_id, "reason": reason}
 

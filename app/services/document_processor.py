@@ -155,6 +155,13 @@ class DocumentProcessor:
             raise DocumentProcessingError(
                 f"PDF text extraction failed ({type(exc).__name__})."
             ) from exc
+        try:
+            page_geometry = self.pdf_parser.extract_text_geometry(str(source_path))
+        except Exception as exc:
+            # Geometry is optional. Keep the PDF usable and show the cited text
+            # separately whenever exact source coordinates cannot be recovered.
+            logger.info("PDF text geometry unavailable for document {} ({})", document_id, type(exc).__name__)
+            page_geometry = {}
         logger.info(json.dumps({
             "event": "document_stage", "document_id": document_id,
             "stage": "pdf_text_extraction", "request_id": get_request_id(),
@@ -240,6 +247,7 @@ class DocumentProcessor:
                 "text": page_text,
                 "tables": tables_by_page[page_number],
                 "table_text": table_text,
+                "text_blocks": page_geometry.get(page_number, []),
                 "extraction_method": extraction_methods[page_number],
                 "processing_errors": page_errors[page_number],
             }

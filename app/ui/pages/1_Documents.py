@@ -1,10 +1,14 @@
 """Document upload and management page."""
 import streamlit as st
+from app.ui.auth import require_sign_in
 import requests
+from app.ui.api_requests import api_request
 
 API_BASE = "http://localhost:8000/api"
 
 st.set_page_config(page_title="Documents | DocuMind-AI", page_icon="📄", layout="wide")
+if not require_sign_in():
+    st.stop()
 st.title("📄 Documents")
 
 # Upload section
@@ -16,7 +20,7 @@ if uploaded_file is not None:
         with st.spinner("Uploading..."):
             try:
                 files = {"file": (uploaded_file.name, uploaded_file.getvalue(), "application/pdf")}
-                response = requests.post(f"{API_BASE}/documents/upload", files=files)
+                response = api_request("post", f"{API_BASE}/documents/upload", "upload", files=files)
                 if response.status_code == 200:
                     result = response.json()
                     if result.get("status") == "completed":
@@ -37,7 +41,7 @@ st.markdown("---")
 st.subheader("Uploaded Documents")
 
 try:
-    response = requests.get(f"{API_BASE}/documents/")
+    response = api_request("get", f"{API_BASE}/documents/", "list_documents")
     if response.status_code == 200:
         data = response.json()
         documents = data.get("documents", [])
@@ -50,7 +54,7 @@ try:
                     col3.write(f"**Progress:** {doc['progress']:.0%}")
 
                     if st.button("Delete", key=f"del_{doc['id']}"):
-                        requests.delete(f"{API_BASE}/documents/{doc['id']}")
+                        api_request("delete", f"{API_BASE}/documents/{doc['id']}", "default")
                         st.rerun()
         else:
             st.info("No documents uploaded yet.")

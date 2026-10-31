@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from groq import APITimeoutError, RateLimitError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy import select
 from sqlalchemy.pool import NullPool
 
 from app.api.routes import research as research_routes
@@ -432,12 +433,90 @@ async def test_interrupted_index_jobs_are_recoverably_detected(tmp_path, monkeyp
     async with job_factory() as session:
         session.add(IndexBuildJob(id="abandoned-job", catalog_hash="d" * 64, status="running"))
         await session.commit()
-    await IndexBuildManager().recover_abandoned()
+    manager = IndexBuildManager()
+    await manager.start()
     async with job_factory() as session:
         job = await session.get(IndexBuildJob, "abandoned-job")
         assert job.status == "interrupted"
         assert job.finished_at is not None
     await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_concurrent_managers_coalesce_same_catalog_through_database_constraint(tmp_path, monkeypatch):
+    import app.rag.index_jobs as index_jobs
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'coalesce.sqlite'}", poolclass=NullPool)
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    monkeypatch.setattr(index_jobs, "async_session_factory", factory)
+    entered, release = Event(), Event()
+    catalog = None
+
+    def wait_build(self, documents, started=None):
+        entered.set()
+        assert release.wait(timeout=5)
+        return {"catalog_hash": catalog, "document_count": 1, "chunk_count": 1}
+    monkeypatch.setattr(DocumentIndexer, "ensure_current_documents", wait_build)
+    documents = [SimpleNamespace(
+        id=909, filename="synthetic.pdf", status="completed", page_count=1,
+        processed_text="synthetic concurrent index text",
+        metadata_json={"pages": [{"page_number": 1, "text": "synthetic concurrent index text"}],
+                       "processing": {"status": "completed", "errors": []}},
+    )]
+    catalog = DocumentIndexer.catalog_hash_for_documents(documents)
+    store_a, store_b = VectorStore(str(tmp_path / "index-a"), FakeEmbeddings()), VectorStore(str(tmp_path / "index-b"), FakeEmbeddings())
+    for store in (store_a, store_b):
+        store.loaded, store.catalog_hash = True, "stale"
+    first_manager, second_manager = IndexBuildManager(), IndexBuildManager()
+    try:
+        first, second = await asyncio.gather(
+            first_manager.ready_or_enqueue(documents, store_a, user_id=1),
+            second_manager.ready_or_enqueue(documents, store_b, user_id=2),
+        )
+        assert first["status"] == second["status"] == "pending"
+        assert first["job_id"] == second["job_id"]
+        assert await asyncio.to_thread(entered.wait, 3)
+        async with factory() as session:
+            jobs = (await session.scalars(select(IndexBuildJob).where(IndexBuildJob.status.in_(["pending", "running"])))).all()
+            assert len(jobs) == 1
+            assert set(jobs[0].authorized_user_ids) == {1, 2}
+        release.set()
+        for manager in (first_manager, second_manager):
+            if manager._tasks:
+                await asyncio.gather(*tuple(manager._tasks))
+    finally:
+        release.set()
+        await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_live_runtime_lease_prevents_startup_recovery_of_active_job(tmp_path, monkeypatch):
+    import app.rag.index_jobs as index_jobs
+    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'lease.sqlite'}")
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    monkeypatch.setattr(index_jobs, "async_session_factory", factory)
+    owner_manager = IndexBuildManager()
+    await owner_manager.start()
+    async with factory() as session:
+        session.add(IndexBuildJob(id="live-job", catalog_hash="e" * 64, status="running"))
+        await session.commit()
+    with pytest.raises(RuntimeError, match="one API worker"):
+        await IndexBuildManager().start()
+    async with factory() as session:
+        job = await session.get(IndexBuildJob, "live-job")
+        assert job.status == "running" and job.finished_at is None
+    await owner_manager.shutdown()
+    await engine.dispose()
+
+
+def test_pid_liveness_check_handles_current_and_missing_processes():
+    import os
+
+    assert IndexBuildManager._pid_is_alive(os.getpid()) is True
+    assert IndexBuildManager._pid_is_alive(0x7FFFFFFF) is False
 
 
 def test_unchanged_index_checks_hash_before_generating_chunks(tmp_path, monkeypatch):

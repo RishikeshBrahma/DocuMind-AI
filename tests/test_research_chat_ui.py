@@ -13,7 +13,7 @@ class JsonResponse:
     def __init__(self, data, status_code=200):
         self._data = data
         self.status_code = status_code
-        self.ok = status_code == 200
+        self.ok = status_code < 400
         self.text = ""
 
     def json(self):
@@ -42,17 +42,28 @@ def _mock_chat_api(monkeypatch, summary_data, answer_data=None):
         posted.append((url, kwargs))
         if url.endswith("/research/summarize"):
             return JsonResponse(summary_data)
-        if url.endswith("/research/ask"):
-            return JsonResponse(answer_data or {
+        if url.endswith("/research/ask/jobs"):
+            return JsonResponse({"job_id": "job-1", "status": "pending", "coalesced": False}, status_code=202)
+        raise AssertionError(f"Unexpected API request: {url}")
+
+    def get(url, **kwargs):
+        if url.endswith("/documents/"):
+            return JsonResponse({"documents": docs})
+        if url.endswith("/research/jobs"):
+            return JsonResponse({"jobs": []})
+        if url.endswith("/research/jobs/job-1"):
+            return JsonResponse({"status": "completed", "result": answer_data or {
                 "answer": "The trial reports an outcome [trial_a.pdf, Page 2].",
                 "summary": "The trial reports an outcome.",
                 "citations": [_citation(11, "trial_a.pdf", 2, "Outcome was reported.")],
                 "confidence": 0.8,
                 "trace_id": "trace-1",
-            })
+            }})
         raise AssertionError(f"Unexpected API request: {url}")
 
     monkeypatch.setattr("requests.post", post)
+    monkeypatch.setattr("requests.get", get)
+    monkeypatch.setattr("app.ui.api_requests.api_stream_events", lambda *args, **kwargs: iter([]))
     return posted
 
 

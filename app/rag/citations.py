@@ -36,15 +36,23 @@ class CitationExtractor:
                 seen.add(key)
                 # Find matching passage
                 snippet = self._find_passage_snippet(passages, doc_id, page_num)
-                citations.append({
+                passage = self._find_passage(passages, doc_id, page_num)
+                citation = {
                     "document_id": doc_id,
-                    "document_name": self._find_passage(passages, doc_id, page_num).get("filename") or f"Document {doc_id}",
+                    "document_name": passage.get("filename") or f"Document {doc_id}",
                     "page_number": page_num,
                     "text_snippet": snippet,
                     "relevance_score": self._get_passage_score(
                         passages, doc_id, page_num
                     ),
-                })
+                }
+                if passage.get("chunk_id") is not None:
+                    citation["source_id"] = passage["chunk_id"]
+                if passage.get("source_type") is not None:
+                    citation["source_type"] = passage["source_type"]
+                if isinstance(passage.get("version_number"), int):
+                    citation["version_number"] = passage["version_number"]
+                citations.append(citation)
 
         logger.info(f"Extracted {len(citations)} citations")
         return citations

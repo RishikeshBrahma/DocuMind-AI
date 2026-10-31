@@ -7,12 +7,14 @@ class DocumentResponse(BaseModel):
     """Response schema for a document."""
     id: int
     filename: str
-    file_path: str
     file_size: int
     status: str = "uploaded"
     progress: float = 0.0
     page_count: int | None = None
     processing_error: str | None = None
+    logical_document_id: str | None = None
+    version_number: int = 1
+    is_current: bool = True
     created_at: datetime | None = None
     updated_at: datetime | None = None
 

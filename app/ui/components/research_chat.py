@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import math
 import re
+import base64
 from collections.abc import Mapping
 from typing import Any
 
 import streamlit as st
+from app.ui.api_requests import api_request
 
 
 _DOC_CITATION = re.compile(
@@ -102,6 +104,9 @@ def normalize_citations(
             "page_number": page,
             "text_snippet": snippet,
             "relevance_score": score,
+            "source_id": citation.get("source_id") if isinstance(citation.get("source_id"), str) else None,
+            "source_type": citation.get("source_type") if isinstance(citation.get("source_type"), str) else None,
+            "version_number": citation.get("version_number") if isinstance(citation.get("version_number"), int) else None,
         })
 
     return normalized, omitted
@@ -161,7 +166,43 @@ def render_source_evidence(
         noun = "citation" if len(sources) == 1 else "citations"
         with st.expander(f"📚 {title} ({len(sources)} {noun})"):
             for index, source in enumerate(sources):
-                st.markdown(f"**{source['document_name']} · Page {source['page_number']}**")
+                version_text = f" · Version {source['version_number']}" if source.get("version_number") else ""
+                st.markdown(f"**{source['document_name']} · Page {source['page_number']}{version_text}**")
+                if source.get("document_id") is not None:
+                    preview_key = f"pdf-source-{source['document_id']}-{source.get('source_id') or source['page_number']}-{index}"
+                    if st.button(f"Open PDF at page {source['page_number']}", key=preview_key):
+                        response = api_request(
+                            "get",
+                            f"http://localhost:8000/api/documents/{source['document_id']}/citations/{source.get('source_id') or 'page'}/preview",
+                            "default",
+                            params={"page": source["page_number"], "source_type": source.get("source_type") or "text"},
+                        )
+                        if response.ok:
+                            st.session_state[f"{preview_key}-pdf"] = response.content
+                            st.session_state[f"{preview_key}-highlight"] = response.headers.get("X-Citation-Highlight") == "applied"
+                        else:
+                            st.error("The source PDF is no longer available to this account.")
+                    pdf_bytes = st.session_state.get(f"{preview_key}-pdf")
+                    if pdf_bytes:
+                        if st.session_state.get(f"{preview_key}-highlight"):
+                            st.success("Supporting text highlighted in the source PDF.")
+                        else:
+                            st.info("Exact highlight coordinates were unavailable or ambiguous; the correct page is open and the passage is shown below.")
+                        pdf_b64 = base64.b64encode(pdf_bytes).decode("ascii")
+                        st.components.v1.html(
+                            f'<iframe title="Authorized cited PDF" src="data:application/pdf;base64,{pdf_b64}#page={source["page_number"]}&zoom=page-width" width="100%" height="620" style="border:0"></iframe>',
+                            height=630,
+                            scrolling=False,
+                        )
+                        st.download_button(
+                            "Download authorized source PDF",
+                            data=pdf_bytes,
+                            file_name=source["document_name"],
+                            mime="application/pdf",
+                            key=f"{preview_key}-download",
+                        )
+                if source.get("source_type"):
+                    st.caption(f"Evidence type: {source['source_type']}")
                 if source["text_snippet"]:
                     st.caption(f'> "{source["text_snippet"]}"')
                 else:
@@ -303,5 +344,29 @@ def render_chat_answer(message: dict[str, Any], documents: list[dict[str, Any]] 
     if message.get("trace_id"):
         st.caption(f"RAG trace: `{message['trace_id']}`")
     render_source_evidence(message.get("citations", []), documents)
+    message_id = message.get("id") or message.get("message_id")
+    if message_id and st.session_state.get("documind_access_token"):
+        conversation_id = st.session_state.get("active_conversation_id")
+        if conversation_id:
+            with st.expander("Rate this answer"):
+                category = st.selectbox(
+                    "Optional feedback category",
+                    ["", "incorrect_answer", "missing_information", "irrelevant_sources", "incorrect_citation", "outdated_information", "poor_explanation"],
+                    key=f"feedback-category-{message_id}",
+                )
+                comment = st.text_input("Optional comment", key=f"feedback-comment-{message_id}")
+                up, down = st.columns(2)
+                for column, rating, label in ((up, "up", "👍 Helpful"), (down, "down", "👎 Needs work")):
+                    if column.button(label, key=f"feedback-{rating}-{message_id}"):
+                        result = api_request(
+                            "post",
+                            f"http://localhost:8000/api/conversations/{conversation_id}/messages/{message_id}/feedback",
+                            "auth",
+                            json={"rating": rating, "category": category or None, "comment": comment or None},
+                        )
+                        if result.ok:
+                            st.success("Thanks for your feedback.")
+                        else:
+                            st.error(result.json().get("detail", "Feedback could not be saved."))
     if invalid:
         st.caption(f"{invalid} citation marker(s) could not be matched to returned source pages.")

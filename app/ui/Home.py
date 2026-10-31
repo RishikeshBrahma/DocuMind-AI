@@ -1,5 +1,6 @@
 """DocuMind-AI Streamlit Dashboard."""
 import streamlit as st
+from app.ui.auth import require_sign_in
 
 st.set_page_config(
     page_title="DocuMind-AI",
@@ -7,6 +8,9 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded",
 )
+
+if not require_sign_in():
+    st.stop()
 
 API_BASE = "http://localhost:8000/api"
 

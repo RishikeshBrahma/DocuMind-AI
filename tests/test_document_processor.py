@@ -20,6 +20,7 @@ from app.services.document_processor import (
     DocumentNotFoundError,
     DocumentProcessor,
 )
+from app.ingestion.pdf_parser import PDFParser
 
 
 class StubTables:
@@ -92,6 +93,16 @@ def make_pdf(path: Path, page_texts: list[str]) -> Path:
     return path
 
 
+def test_pymupdf_geometry_contains_real_page_text_boxes(tmp_path):
+    pdf_path = make_pdf(tmp_path / "geometry.pdf", ["Unique citation geometry phrase."])
+    geometry = PDFParser().extract_text_geometry(str(pdf_path))
+    assert len(geometry[1]) == 1
+    block = geometry[1][0]
+    assert block["text"].strip() == "Unique citation geometry phrase."
+    assert len(block["bbox"]) == 4
+    assert block["bbox"][0] >= 0 and block["bbox"][2] > block["bbox"][0]
+
+
 def add_document(factory, file_path: Path, status="uploaded") -> int:
     async def create():
         async with factory() as session:
@@ -141,6 +152,9 @@ def test_process_single_page_pdf_persists_text_and_status(tmp_path, session_fact
     assert "[Page 1]" in result.processed_text
     assert result.metadata_json["pages"][0]["document_id"] == document_id
     assert result.metadata_json["pages"][0]["extraction_method"] == "pymupdf"
+    text_blocks = result.metadata_json["pages"][0]["text_blocks"]
+    assert text_blocks and text_blocks[0]["text"].strip().startswith("A page with enough")
+    assert len(text_blocks[0]["bbox"]) == 4
 
 
 def test_process_multi_page_pdf_preserves_page_and_table_association(tmp_path, session_factory):
